@@ -20,7 +20,7 @@ function TensorKit.flip(tm::LinkTransferMatrix)
     return LinkTransferMatrix(tm.F, !tm.isflipped)
 end
 
-function (d::LinkTransferMatrix)(vec)
+function (d::LinkTransferMatrix)(vec::BlockTensorMap)
     B = copy(vec)
 
     if !ismissing(d.F)
@@ -32,6 +32,18 @@ function (d::LinkTransferMatrix)(vec)
             for (t1, t2) in fusiontrees(B[1, 1, 1])
                 B[1][t1, t2] .+= d.F(t1.uncoupled[1]) .* B[end][t1, t2]
             end
+        end
+    end
+
+    return B
+end
+
+function (d::LinkTransferMatrix)(vec::TensorMap)
+    B = copy(vec)
+
+    if !ismissing(d.F)
+        for (s, b) = blocks(B)
+            b .*= d.F(s)
         end
     end
 

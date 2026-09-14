@@ -14,6 +14,7 @@ using MPSKit.GrassmannMPS: rmul
 using TensorKitManifolds.Grassmann
 using TensorKitManifolds.Grassmann: GrassmannTangent, checkbase
 using MPSKitModels: LatticePoint
+using BlockTensorKit: BlockTensorMap
 
 export FiniteLEMPOHamiltonian, InfiniteLEMPOHamiltonian
 export LinkTransferMatrix, expectation_gap
