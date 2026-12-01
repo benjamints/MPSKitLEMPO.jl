@@ -25,11 +25,11 @@ function (d::LinkTransferMatrix)(vec::BlockTensorMap)
 
     if !ismissing(d.F)
         if d.isflipped
-            for (t1, t2) in fusiontrees(B[1, end, 1])
-                B[end][t1, t2] .+= d.F(t2.uncoupled[1]) .* B[1][t1, t2]
+            for (t1, t2) in fusiontrees(B[end])
+                B[end][t1, t2] .+= d.F(t2.uncoupled[end]) .* B[1][t1, t2]
             end
         else
-            for (t1, t2) in fusiontrees(B[1, 1, 1])
+            for (t1, t2) in fusiontrees(B[1])
                 B[1][t1, t2] .+= d.F(t1.uncoupled[1]) .* B[end][t1, t2]
             end
         end
