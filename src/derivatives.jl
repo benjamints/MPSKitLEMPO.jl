@@ -47,8 +47,11 @@ function (P::LEMPO_AC2)(v::MPOTensor)
         for (s, b) in blocks(x)
             b .*= P.F(s)
         end
-        @tensor toret[-1 -2; -3 -4] := P.LE[-1 2; 6] * x[6 -2; 1 -4] *
-            P.RE[1 2; -3]
+        LE, RE = P.LE, P.RE
+        # same planar layout as MPSKit's MPO_AC2_Hamiltonian, with the MPO legs carried
+        # by braiding tensors (needed for correct signs with fermionic sectors)
+        @plansor toret[-1 -2; -3 -4] := LE[-1 7; 6] * x[6 5; 1 3] * τ[7 -2; 5 4] *
+            τ[4 -4; 3 2] * RE[1 2; -3]
 
         return P.AC2(v) + toret
     end

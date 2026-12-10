@@ -23,18 +23,18 @@ function LREnergies(
     ]
     ) * envs.GRs[end]
     TT = TransferMatrix(ψ.AC[1], H[1], ψ.AC[1]) * TT
-    @tensor subs = envs.GLs[1][1 2; 3] * TT[3 2; 1]
+    @plansor subs = envs.GLs[1][1 2; 3] * TT[3 2; 1]
 
     energiesR = PeriodicVector(map(1:length(ψ)) do i
         R = (LinkTransferMatrix(H.link_fcts[i-1])*(TransferMatrix(ψ.AC[i], H[i], ψ.AC[i])*envs.GRs[i]))[1]
         L = envs.GLs[i][1]
-        @tensor res = L[1 2; 3] * R[3 2; 1]
+        @plansor res = L[1 2; 3] * R[3 2; 1]
         return res
     end)
     energiesL = PeriodicVector(map(1:length(ψ)) do i
         R = envs.GRs[i][end]
         L = ((envs.GLs[i]*TransferMatrix(ψ.AC[i], H[i], ψ.AC[i]))*LinkTransferMatrix(H.link_fcts[i]))[end]
-        @tensor res = L[1 2; 3] * R[3 2; 1]
+        @plansor res = L[1 2; 3] * R[3 2; 1]
         return res
     end)
 
