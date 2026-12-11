@@ -30,10 +30,9 @@ function su2_matter(N::Int; spin::Real = 1 / 2, ga::Real = 1.0)
     A = Vector{Matrix{Elt}}(undef, N)
 
     for n in 1:N
-        W = Matrix{Elt}(missing, 3, 3) # (f, SS, i)
+        W = Matrix{Elt}(missing, 3, 3) # levels: (nothing yet, S placed, done)
         W[1, 1] = 1.0
         W[end, end] = 1.0
-        W[3, 3] = 1.0
 
         W[2, end] = SR
         W[1, 2] = -1/(2ga) * SL
@@ -49,7 +48,7 @@ end
 
 ## Creating a `FiniteLEMPOHamiltonian`
 
-To construct a `FiniteLEMPOHamiltonian`, we first construct a `FiniteMPOHamiltonian` (for instance, using the function above). We then build a vector of functions that take appropriate kinds of representations as arguments and return scalars.
+To construct a `FiniteLEMPOHamiltonian`, we first construct a `FiniteMPOHamiltonian` (for instance, using the function above). We then build a vector of link functions, each of which takes a sector of the bond (here an `SU2Irrep`) and returns a number (see the [conventions](getting_started.md#Conventions-for-link-functions)). Since a chain of $N$ sites has $N - 1$ internal bonds, we pass $N - 1$ functions; the list is padded with `missing` for the boundary bond.
 
 ```@example finite; output = false
 using MPSKitLEMPO, MPSKit, TensorKit
@@ -103,4 +102,29 @@ for (i, spin) in enumerate(spins)
     plot!(1 ./ gas, results[i]; label="spin = $spin", color=colors[i], marker=:circle)
 end
 hline!([15/8, 5, 63/8, 23/2, 131/8, 45/2]; linestyle=:dash, color=:gray, label="")
+```
+
+## Measuring link observables
+
+A link operator is diagonal in the charge on its bond, so its expectation value only needs the Schmidt spectrum on that bond, i.e. the center matrix `ψ.C[n]`. [`link_expectation`](@ref) computes it. As an example, we compute the profile of the quadratic Casimir $j_n(j_n + 1)$ along a chain at intermediate coupling.
+```@example finite
+N = 10
+H = su2_full(N; ga = 2.0)
+ψ₀ = FiniteMPS(N, SU2Space(1/2 => 1), SU2Space(j => 10 for j in 0:1/2:2))
+ψ, = find_groundstate(ψ₀, H, DMRG2(; trscheme = truncerror(; atol = 1.0e-10), verbosity = 0))
+
+casimir(r::SU2Irrep) = r.j * (r.j + 1)
+profile = [link_expectation(ψ, n, casimir) for n in 1:(N - 1)]
+```
+The outer bonds have $j = 1/2$ exactly ($3/4$), and the inner bonds alternate between values closer to $j = 0$ and $j = 1/2$, as in the strong-coupling pattern discussed above. Products of link operators on different bonds are computed by passing pairs `bond => F`, which captures correlations between the bonds:
+```@example finite
+link_expectation(ψ, 2 => casimir, 4 => casimir), profile[2] * profile[4]
+```
+
+## Applying a LEMPO to an MPS
+
+A `FiniteLEMPOHamiltonian` can be applied exactly to a `FiniteMPS`. The result is a new, unnormalized `FiniteMPS` whose bond dimension is that of `ψ` times that of the MPO.
+```@example finite
+Hψ = H * ψ
+dot(ψ, Hψ) ≈ expectation_value(ψ, H)
 ```

@@ -16,6 +16,22 @@ function staggered_cSUN(N, oddsite)
     return cR
 end
 
+"""
+    staggered_c⁺cSUN(N, oddsite1, oddsite2)
+    staggered_c⁺cSUN(N, oddsite)
+
+Operators for staggered fermions with `N` flavors and `FermionParity ⊠ U1Irrep ⊠
+SUNIrrep{N}` symmetry. The site space contains one state per fermion number
+`n = 0, …, N`, in the `n`-th antisymmetric irrep of SU(N), with U(1) charge `n` on even
+sites and `n - N` on odd sites (`oddsite = true`).
+
+- `staggered_c⁺cSUN(N, oddsite1, oddsite2)`: the two-site hopping `∑ₐ c⁺ₐ(i) cₐ(j)` between
+  a site of parity `oddsite1` and one of parity `oddsite2`.
+- `staggered_c⁺cSUN(N, oddsite)`: the on-site number operator `∑ₐ c⁺ₐ cₐ`.
+
+Fermionic signs are carried by the `FermionParity` grading. See also
+[`staggered_c⁺cN`](@ref), which keeps only the U(1) symmetry.
+"""
 function staggered_c⁺cSUN(N, oddsite1, oddsite2)
     cL = staggered_cSUN(N, oddsite1)
     cR = staggered_cSUN(N, oddsite2)
@@ -46,6 +62,32 @@ function staggered_cN(k, N, oddsite)
     return (id(V) ⊗ isomorphism(fuse(P^N), P^N)) * T * isomorphism(P^N, fuse(P^N))
 end
 
+"""
+    staggered_c⁺cN(k, N, oddsite1, oddsite2)
+    staggered_c⁺cN(k, N, oddsite)
+
+Operators for flavor `k` of staggered fermions with `N` flavors and
+`FermionParity ⊠ U1Irrep` symmetry. The site space is the fusion of `N` modes; each mode
+with occupation `n ∈ {0, 1}` has U(1) charge `n` on even sites and `n - 1` on odd sites
+(`oddsite = true`), so the vacuum (odd sites filled, even sites empty) has zero charge.
+
+- `staggered_c⁺cN(k, N, oddsite1, oddsite2)`: the two-site hopping `c⁺ₖ(i) cₖ(j)` between
+  a site of parity `oddsite1` and one of parity `oddsite2`.
+- `staggered_c⁺cN(k, N, oddsite)`: the on-site number operator `c⁺ₖ cₖ`.
+
+Fermionic signs are carried by the `FermionParity` grading. Used with MPSKitModels'
+`@mpoham`, in which MPSKitLEMPO lets `isodd`/`iseven` act on lattice points. See also
+[`staggered_c⁺cSUN`](@ref).
+
+# Example
+```julia
+lat = InfiniteChain(2)
+H = @mpoham sum(-0.5im * (staggered_c⁺cN(1, 1, isodd(i), isodd(j)){i,j} -
+                          staggered_c⁺cN(1, 1, isodd(i), isodd(j))'{i,j}) +
+                m * (isodd(i) ? -1 : 1) * staggered_c⁺cN(1, 1, isodd(i)){i}
+                for (i, j) in nearest_neighbours(lat))
+```
+"""
 function staggered_c⁺cN(k, N, oddsite1, oddsite2)
     cL = staggered_cN(k, N, oddsite1)
     cR = staggered_cN(k, N, oddsite2)

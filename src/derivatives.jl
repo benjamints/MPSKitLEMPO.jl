@@ -4,9 +4,10 @@ const PREPARE_DERIVATIVES = Ref(true)
 """
     set_prepare_derivatives!(b::Bool)
 
-Toggle whether AC/AC2 effective Hamiltonians use MPSKit's prepared (fused)
-operator path. `false` restores the pre-0.13.4 direct-contraction path, which
-does fewer CGC/recoupling evaluations for non-abelian symmetries.
+Choose whether the AC/AC2 effective Hamiltonians of LEMPOs use MPSKit's prepared (fused)
+operators (`true`, the default, as in MPSKit) or contract directly (`false`, MPSKit's
+behavior before 0.13.4). The direct path does fewer Clebsch–Gordan/recoupling evaluations,
+which can be faster for non-abelian symmetries. Not exported.
 """
 set_prepare_derivatives!(b::Bool) = (PREPARE_DERIVATIVES[] = b)
 prepare_derivatives() = PREPARE_DERIVATIVES[]

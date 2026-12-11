@@ -5,7 +5,7 @@ makedocs(
     sitename = "MPSKitLEMPO.jl",
     format = Documenter.HTML(
         prettyurls = get(ENV, "CI", nothing) == "true",
-        canonical = "https://benjamints.github.io/MPSKitLEMPO.jl",
+        canonical = "https://benjamints.github.io/MPSKitLEMPO.jl/stable/",
         assets = String[],
     ),
     modules = [MPSKitLEMPO],
@@ -15,6 +15,8 @@ makedocs(
             "Getting Started" => "guide/getting_started.md",
             "Finite LEMPO" => "guide/finite_lempo.md",
             "Infinite LEMPO" => "guide/infinite_lempo.md",
+            "Quasiparticles" => "guide/quasiparticles.md",
+            "Fermions" => "guide/fermions.md",
         ],
         "API Reference" => "api/reference.md"
     ],

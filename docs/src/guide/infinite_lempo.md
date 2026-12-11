@@ -24,10 +24,9 @@ function su2_matter(; spin::Real = 1 / 2, ga::Real = 1.0)
     A = Vector{Matrix{Elt}}(undef, 2)
 
     for n in 1:2
-        W = Matrix{Elt}(missing, 3, 3) # (f, SS, i)
+        W = Matrix{Elt}(missing, 3, 3) # levels: (nothing yet, S placed, done)
         W[1, 1] = 1.0
         W[end, end] = 1.0
-        W[3, 3] = 1.0
 
         W[2, end] = SR
         W[1, 2] = -1/(2ga) * SL
@@ -41,7 +40,7 @@ end
 
 ## Creating an `InfiniteLEMPOHamiltonian`
 
-To construct an `InfiniteLEMPOHamiltonian`, we first construct an `InfiniteMPOHamiltonian` (for instance, using the function above). We then build a vector of functions that take appropriate kinds of representations as arguments and return scalars.
+To construct an `InfiniteLEMPOHamiltonian`, we first construct an `InfiniteMPOHamiltonian` (for instance, using the function above). We then build a vector of link functions, one per site of the unit cell, each of which takes a sector of the bond (here an `SU2Irrep`) and returns a number (see the [conventions](getting_started.md#Conventions-for-link-functions)).
 
 ```@example infinite; output = false
 using MPSKitLEMPO, MPSKit, TensorKit
@@ -63,7 +62,7 @@ It is straightforward to show that in the limit of large $ga$, our example Hamil
 ```math
 \frac{\varepsilon_0}{g^2 a} = \frac{1}{2}\begin{cases} (j/2)(j/2 + 1) & 2j = 0\pmod{4} \\ (j+1)^2/4 & 2j = 2\pmod{4} \\ (j^2 + 2j + 1/4)/8 & \text{otherwise} \end{cases}
 ```
-This can be derived from the large-$N$ limit of the ground state energy formula given in the [finite case](../guide/finite_lempo.md). We can check this result using VUMPS.
+Note that `expectation_value` returns the energy per unit cell, including the link energy of every bond in the cell. This can be derived from the large-$N$ limit of the ground state energy formula given in the [finite case](../guide/finite_lempo.md). We can check this result using VUMPS.
 
 ```@example infinite
 function gs_energy_density(; spin::Real = 1/2, ga::Real = 1.0)
@@ -108,4 +107,29 @@ for (i, spin) in enumerate(spins)
     plot!(1 ./ gas, results[i]; label="spin = $spin", color=colors[i], marker=:circle)
 end
 hline!([limit_density(spin) for spin in spins]; linestyle=:dash, color=:gray, label="")
+```
+
+## Link observables and sector selection
+
+As in the finite case, [`link_expectation`](@ref) measures link operators, now on the bonds of one unit cell. The Casimir on the two bonds of the unit cell shows the alternating pattern of representations:
+```@example infinite
+H = su2_full(; spin = 1/2, ga = 4.0)
+V = [SU2Space(0 => 10, 1 => 10), SU2Space(1/2 => 10, 3/2 => 10)]
+ψ, = find_groundstate(InfiniteMPS(physicalspace(H), V), H, VUMPS(; verbosity = 0))
+
+casimir(r::SU2Irrep) = r.j * (r.j + 1)
+[link_expectation(ψ, n, casimir) for n in 1:2]
+```
+
+Above, we avoided non-injective states by choosing the allowed representations on each bond by hand. [`attenuateLinks`](@ref) is a complementary tool: it suppresses, by a factor `eta`, every block of an existing state whose bond carries a representation outside a given list. Here we start from a state that allows all representations on both bonds and bias it toward integer spins on the first bond and half-integer spins on the second. The probability weight of the target representations, measured with a link function that is $1$ on them and $0$ otherwise, increases accordingly.
+```@example infinite
+P = SU2Space(1/2 => 1)
+Vall = SU2Space(j => 4 for j in 0:1/2:2)
+ψr = InfiniteMPS([P, P], [Vall, Vall])
+
+targets = [[SU2Irrep(0), SU2Irrep(1)], [SU2Irrep(1/2), SU2Irrep(3/2)]]
+weight(ψ, n) = link_expectation(ψ, n, r -> r in targets[n] ? 1.0 : 0.0)
+
+ψa = attenuateLinks(ψr, targets, 1.0e-3)
+[weight(ψr, n) for n in 1:2], [weight(ψa, n) for n in 1:2]
 ```

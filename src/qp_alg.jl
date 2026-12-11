@@ -180,8 +180,15 @@ function MPSKit.right_excitation_transfer_system(
     return found
 end
 
-# Quasiparticle expectation gap
-# ------------------------------
+"""
+    expectation_gap(ϕ::InfiniteQP, H, [lenvs, renvs])
+
+Energy of the quasiparticle state `ϕ` relative to the ground state,
+`⟨ϕ|(H - E₀)|ϕ⟩ / ⟨ϕ|ϕ⟩`, computed with the effective excitation Hamiltonian. `H` is an
+`InfiniteMPO`, `InfiniteMPOHamiltonian` or `InfiniteLEMPOHamiltonian`; `lenvs` and `renvs`
+are the environments of `ϕ.left_gs` and `ϕ.right_gs`. For an eigenvector from
+`excitations` this returns its eigenvalue; for any other `ϕ` it is the Rayleigh quotient.
+"""
 function expectation_gap(ϕ::InfiniteQP, mpo::Union{InfiniteMPO,InfiniteMPOHamiltonian,InfiniteLEMPOHamiltonian},
     lenvs::AbstractMPSEnvironments=environments(ϕ.left_gs, mpo), renvs::AbstractMPSEnvironments=environments(ϕ.right_gs, mpo))
     qp_envs = environments(ϕ, mpo)
