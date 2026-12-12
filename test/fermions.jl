@@ -34,8 +34,10 @@ using TensorKit
     e1, = excitations(H, QuasiparticleAnsatz(), 0.0, ψ; num=2, sector=sec)
     e2, = excitations(H0, QuasiparticleAnsatz(), 0.0, ψ; num=2, sector=sec)
     e3, = excitations(Hc, QuasiparticleAnsatz(), 0.0, ψ; num=2, sector=sec)
-    @test real(e1) ≈ real(e2) atol = 1e-6
-    @test real(e1) ≈ real(e3) atol = 1e-6
+    # the Krylov eigensolver may return more than `num` converged eigenvalues (sorted,
+    # lowest first), so compare the lowest `num` of each
+    @test real(e1[1:2]) ≈ real(e2[1:2]) atol = 1e-6
+    @test real(e1[1:2]) ≈ real(e3[1:2]) atol = 1e-6
 end
 
 end
