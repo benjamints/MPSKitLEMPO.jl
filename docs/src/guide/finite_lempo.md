@@ -2,17 +2,17 @@
 
 Here we illustrate how to work with finite LEMPOs in `MPSKitLEMPO.jl`. Our motivating example will be $\text{SU}(2)$ lattice gauge theory with massless spin-$j$ Dirac fermions. After performing a Jordan-Wigner transformation to write the Hamiltonian in terms of bosonic operators, the Hamiltonian is
 ```math
-H = \frac{g^2 a}{2}\sum_{n=1}^{N-1} L_n^A L_n^A - \frac{1}{2a}\sum_{n=1}^{N-1} S_n^{A} U_n^{AB} S_{n+1}^{B}.
+H = \frac{g^2 a}{2}\sum_{n=1}^{N-1} L_n^A L_n^A + \frac{1}{2a}\sum_{n=1}^{N-1} \hat S_n^{A} U_n^{AB} \hat S_{n+1}^{B}.
 ```
-Here, $S_n^A$ are spin-$j$ versions of Pauli matrices (indexed by the adjoint index $A=1,2,3$, with matrix indices suppressed). We will take $N$ to be even (otherwise, it is not possible to have $j$ be half-integer).
+Here, $\hat S_n^A = S_n^A/\sqrt{j(j+1)}$ are the spin-$j$ generators on site $n$, normalized so that $\hat S_n^A \hat S_n^A = 1$ (indexed by the adjoint index $A=1,2,3$, with matrix indices suppressed). The matter term is antiferromagnetic. We will take $N$ to be even (otherwise, it is not possible to have $j$ be half-integer).
 
 We first review how to construct the second term, the matter Hamiltonian, as an MPO in `MPSKit.jl`. The MPO representation of this Hamiltonian is given by
 ```math
-H = \begin{pmatrix} 1 & 0 & 0 \end{pmatrix} \begin{pmatrix} I_1 & -\frac{1}{2a}S_1^{A_1} & \\ & & S_1^{A_0} \\ & & I_1 \end{pmatrix} \begin{pmatrix} I_2 & -\frac{1}{2a}S_2^{A_2} & \\ & & S_2^{A_1} \\ & & I_2 \end{pmatrix} \cdots \begin{pmatrix} I_n & -\frac{1}{2a}S_n^{A_n} & \\ & & S_n^{A_{n-1}} \\ & & I_n \end{pmatrix} \begin{pmatrix} 0 \\ 0 \\ 1 \end{pmatrix}.
+H = \begin{pmatrix} 1 & 0 & 0 \end{pmatrix} \begin{pmatrix} I_1 & \frac{1}{2a}\hat S_1^{A_1} & \\ & & \hat S_1^{A_0} \\ & & I_1 \end{pmatrix} \begin{pmatrix} I_2 & \frac{1}{2a}\hat S_2^{A_2} & \\ & & \hat S_2^{A_1} \\ & & I_2 \end{pmatrix} \cdots \begin{pmatrix} I_n & \frac{1}{2a}\hat S_n^{A_n} & \\ & & \hat S_n^{A_{n-1}} \\ & & I_n \end{pmatrix} \begin{pmatrix} 0 \\ 0 \\ 1 \end{pmatrix}.
 ```
 Note that the $U_n$ operators have been suppressed here; indeed, they can all be set to 1 by an appropriate gauge transformation. When we enter an MPO in `MPSKit.jl`, we do not need to explicitly include $U_n$; by using symmetric matrix product states, we guarantee local gauge invariance automatically.
 
-The following function builds this MPO in `MPSKit.jl` (note that we work with the dimensionless operator $H/g$, and so the dimensionless parameter is $ga$):
+The following function builds this MPO in `MPSKit.jl` (note that we work with the dimensionless operator $H/g$, and so the dimensionless parameter is $ga$). The tensors `SL` and `SR` are the two halves of $\hat S_n \cdot \hat S_{n+1}$, joined by a spin-1 virtual leg; with the normalization fixed by `ones`, their product is $-\hat S_n \cdot \hat S_{n+1}$, which is why the coefficient in the code is $-1/(2ga)$:
 ```@example finite
 using MPSKit, TensorKit
 

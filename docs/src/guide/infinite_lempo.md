@@ -2,11 +2,11 @@
 
 Here we illustrate how to work with infinite LEMPOs in `MPSKitLEMPO.jl`. As in the [finite case](../guide/finite_lempo.md), our motivating example will be $\text{SU}(2)$ lattice gauge theory with massless spin-$j$ Dirac fermions. The Hamiltonian is
 ```math
-H = \frac{g^2 a}{2}\sum_{n} L_n^A L_n^A - \frac{1}{2a}\sum_{n} S_n^{A} U_n^{AB} S_{n+1}^{B}.
+H = \frac{g^2 a}{2}\sum_{n} L_n^A L_n^A + \frac{1}{2a}\sum_{n} \hat S_n^{A} U_n^{AB} \hat S_{n+1}^{B}.
 ```
-Here, $S_n^A$ are spin-$j$ versions of Pauli matrices (indexed by the adjoint index $A=1,2,3$, with matrix indices suppressed).
+Here, $\hat S_n^A = S_n^A/\sqrt{j(j+1)}$ are the spin-$j$ generators on site $n$, normalized so that $\hat S_n^A \hat S_n^A = 1$ (indexed by the adjoint index $A=1,2,3$, with matrix indices suppressed). The matter term is antiferromagnetic.
 
-We first review how to construct the second term, the matter Hamiltonian, as an infinite MPO in `MPSKit.jl`. The setup is similar to the [finite case](../guide/finite_lempo.md), but here we use the manifest translation-invariance of the Hamiltonian explicitly.
+We first review how to construct the second term, the matter Hamiltonian, as an infinite MPO in `MPSKit.jl`. The setup is similar to the [finite case](../guide/finite_lempo.md), but here we use the manifest translation-invariance of the Hamiltonian explicitly. As there, the product of the `ones` tensors `SL` and `SR` is $-\hat S_n \cdot \hat S_{n+1}$, hence the coefficient $-1/(2ga)$.
 ```@example infinite
 using MPSKit, TensorKit
 
