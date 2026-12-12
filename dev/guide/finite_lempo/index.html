@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Finite LEMPO · MPSKitLEMPO.jl</title><meta name="title" content="Finite LEMPO · MPSKitLEMPO.jl"/><meta property="og:title" content="Finite LEMPO · MPSKitLEMPO.jl"/><meta property="twitter:title" content="Finite LEMPO · MPSKitLEMPO.jl"/><meta name="description" content="Documentation for MPSKitLEMPO.jl."/><meta property="og:description" content="Documentation for MPSKitLEMPO.jl."/><meta property="twitter:description" content="Documentation for MPSKitLEMPO.jl."/><meta property="og:url" content="https://benjamints.github.io/MPSKitLEMPO.jl/stable/guide/finite_lempo/"/><meta property="twitter:url" content="https://benjamints.github.io/MPSKitLEMPO.jl/stable/guide/finite_lempo/"/><link rel="canonical" href="https://benjamints.github.io/MPSKitLEMPO.jl/stable/guide/finite_lempo/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">MPSKitLEMPO.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">User Guide</span><ul><li><a class="tocitem" href="../getting_started/">Getting Started</a></li><li class="is-active"><a class="tocitem" href>Finite LEMPO</a><ul class="internal"><li><a class="tocitem" href="#Creating-a-FiniteLEMPOHamiltonian"><span>Creating a <code>FiniteLEMPOHamiltonian</code></span></a></li><li><a class="tocitem" href="#Using-with-DMRG"><span>Using with DMRG</span></a></li><li><a class="tocitem" href="#Measuring-link-observables"><span>Measuring link observables</span></a></li><li><a class="tocitem" href="#Applying-a-LEMPO-to-an-MPS"><span>Applying a LEMPO to an MPS</span></a></li></ul></li><li><a class="tocitem" href="../infinite_lempo/">Infinite LEMPO</a></li><li><a class="tocitem" href="../quasiparticles/">Quasiparticles</a></li><li><a class="tocitem" href="../fermions/">Fermions</a></li></ul></li><li><a class="tocitem" href="../../api/reference/">API Reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">User Guide</a></li><li class="is-active"><a href>Finite LEMPO</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Finite LEMPO</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/benjamints/MPSKitLEMPO.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/benjamints/MPSKitLEMPO.jl/blob/main/docs/src/guide/finite_lempo.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Finite-LEMPO-Hamiltonians"><a class="docs-heading-anchor" href="#Finite-LEMPO-Hamiltonians">Finite LEMPO Hamiltonians</a><a id="Finite-LEMPO-Hamiltonians-1"></a><a class="docs-heading-anchor-permalink" href="#Finite-LEMPO-Hamiltonians" title="Permalink"></a></h1><p>Here we illustrate how to work with finite LEMPOs in <code>MPSKitLEMPO.jl</code>. Our motivating example will be <span>$\text{SU}(2)$</span> lattice gauge theory with massless spin-<span>$j$</span> Dirac fermions. After performing a Jordan-Wigner transformation to write the Hamiltonian in terms of bosonic operators, the Hamiltonian is</p><p class="math-container">\[H = \frac{g^2 a}{2}\sum_{n=1}^{N-1} L_n^A L_n^A - \frac{1}{2a}\sum_{n=1}^{N-1} S_n^{A} U_n^{AB} S_{n+1}^{B}.\]</p><p>Here, <span>$S_n^A$</span> are spin-<span>$j$</span> versions of Pauli matrices (indexed by the adjoint index <span>$A=1,2,3$</span>, with matrix indices suppressed). We will take <span>$N$</span> to be even (otherwise, it is not possible to have <span>$j$</span> be half-integer).</p><p>We first review how to construct the second term, the matter Hamiltonian, as an MPO in <code>MPSKit.jl</code>. The MPO representation of this Hamiltonian is given by</p><p class="math-container">\[H = \begin{pmatrix} 1 &amp; 0 &amp; 0 \end{pmatrix} \begin{pmatrix} I_1 &amp; -\frac{1}{2a}S_1^{A_1} &amp; \\ &amp; &amp; S_1^{A_0} \\ &amp; &amp; I_1 \end{pmatrix} \begin{pmatrix} I_2 &amp; -\frac{1}{2a}S_2^{A_2} &amp; \\ &amp; &amp; S_2^{A_1} \\ &amp; &amp; I_2 \end{pmatrix} \cdots \begin{pmatrix} I_n &amp; -\frac{1}{2a}S_n^{A_n} &amp; \\ &amp; &amp; S_n^{A_{n-1}} \\ &amp; &amp; I_n \end{pmatrix} \begin{pmatrix} 0 \\ 0 \\ 1 \end{pmatrix}.\]</p><p>Note that the <span>$U_n$</span> operators have been suppressed here; indeed, they can all be set to 1 by an appropriate gauge transformation. When we enter an MPO in <code>MPSKit.jl</code>, we do not need to explicitly include <span>$U_n$</span>; by using symmetric matrix product states, we guarantee local gauge invariance automatically.</p><p>The following function builds this MPO in <code>MPSKit.jl</code> (note that we work with the dimensionless operator <span>$H/g$</span>, and so the dimensionless parameter is <span>$ga$</span>):</p><pre><code class="language-julia hljs">using MPSKit, TensorKit
+
+function su2_matter(N::Int; spin::Real = 1 / 2, ga::Real = 1.0)
+    SL = ones(
+        SU2Space(0 =&gt; 1) ⊗ SU2Space(spin =&gt; 1) ←
+            SU2Space(spin =&gt; 1) ⊗ SU2Space(1 =&gt; 1)
+    )
+    SR = ones(
+        SU2Space(1 =&gt; 1) ⊗ SU2Space(spin =&gt; 1) ←
+            SU2Space(spin =&gt; 1) ⊗ SU2Space(0 =&gt; 1)
+    )
+
+    Elt = Union{Missing, typeof(SL), scalartype(SL)}
+    A = Vector{Matrix{Elt}}(undef, N)
+
+    for n in 1:N
+        W = Matrix{Elt}(missing, 3, 3) # levels: (nothing yet, S placed, done)
+        W[1, 1] = 1.0
+        W[end, end] = 1.0
+
+        W[2, end] = SR
+        W[1, 2] = -1/(2ga) * SL
+
+        A[n] = W
+    end
+    A[1] = A[1][1:1, :]
+    A[N] = A[N][:, end:end]
+
+    return FiniteMPOHamiltonian(A)
+end</code></pre><h2 id="Creating-a-FiniteLEMPOHamiltonian"><a class="docs-heading-anchor" href="#Creating-a-FiniteLEMPOHamiltonian">Creating a <code>FiniteLEMPOHamiltonian</code></a><a id="Creating-a-FiniteLEMPOHamiltonian-1"></a><a class="docs-heading-anchor-permalink" href="#Creating-a-FiniteLEMPOHamiltonian" title="Permalink"></a></h2><p>To construct a <code>FiniteLEMPOHamiltonian</code>, we first construct a <code>FiniteMPOHamiltonian</code> (for instance, using the function above). We then build a vector of link functions, each of which takes a sector of the bond (here an <code>SU2Irrep</code>) and returns a number (see the <a href="../getting_started/#Conventions-for-link-functions">conventions</a>). Since a chain of <span>$N$</span> sites has <span>$N - 1$</span> internal bonds, we pass <span>$N - 1$</span> functions; the list is padded with <code>missing</code> for the boundary bond.</p><pre><code class="language-julia hljs">using MPSKitLEMPO, MPSKit, TensorKit
+
+function su2_full(N::Int; spin::Real = 1 / 2, ga::Real = 1.0)
+    H_matter = su2_matter(N; spin, ga)
+
+    F(r::SU2Irrep) = 0.5 * ga * r.j * (r.j + 1)   # (g a / 2) LᴬLᴬ, in units of g
+
+    return FiniteLEMPOHamiltonian(H_matter, fill(F, N - 1))
+end</code></pre><h2 id="Using-with-DMRG"><a class="docs-heading-anchor" href="#Using-with-DMRG">Using with DMRG</a><a id="Using-with-DMRG-1"></a><a class="docs-heading-anchor-permalink" href="#Using-with-DMRG" title="Permalink"></a></h2><p>Finite LEMPO Hamiltonians can be used with standard DMRG algorithms from <code>MPSKit.jl</code>. As an example, it is straightforward to show that in the limit of large <span>$ga$</span>, our example Hamiltonian has a ground state energy of</p><p class="math-container">\[\frac{E_0}{g^2 a} = j(j+1) + \begin{cases} (N-3) (j/2) (j/2+1)/2 &amp; 2j = 0\pmod{4} \\ (N-4) (j^2 + 2j + 1/4)/8 + (j^2 + j - 3/4)/8 &amp; 2j = 1\pmod{4} \\ (N-4) (j+1)^2/8 + (j^2 - 1)/8 &amp; 2j = 2\pmod{4}  \\ (N-4) (j^2 + 2j + 1/4)/8 + (j^2 + 3j + 5/4)/8 &amp; 2j = 3\pmod{4}  \end{cases}\]</p><p>This formula comes from minimizing the link energy. On the first and last link, we have to have spin-<span>$j$</span>; on the links in between, we can minimize the energy with an alternating pattern of spins (unless <span>$j$</span> is an even integer, in which case we have spin-<span>$j/2$</span> uniformly).</p><pre><code class="language-julia hljs">function gs_energy(N::Int; spin::Real = 1/2, ga::Real = 1.0)
+    H = su2_full(N; spin, ga)
+    physical_space = SU2Space(spin =&gt; 1)
+    virtual_space = SU2Space([i =&gt; 10 for i=0:1/2:spin]...)
+    ψ₀ = FiniteMPS(N, physical_space, virtual_space)
+
+    ψ, _, _ = find_groundstate(ψ₀, H, DMRG2(; trscheme = truncerror(; atol = 1.0e-12)))
+
+    return real(expectation_value(ψ, H))
+end
+
+results = []
+gas = 4:4:20
+spins = reverse(collect(1/2:1/2:3))
+for spin in spins
+    spin_results = []
+    for ga in gas
+        E = gs_energy(20; spin, ga)
+        push!(spin_results, E/ga)
+    end
+    push!(results, spin_results)
+end
+
+using Plots, LaTeXStrings
+
+plot(; xlabel=L&quot;1/ga&quot;, ylabel=L&quot;E_0/g^2a&quot;, legend=:topright, grid=true)
+colors = [:blue, :red, :green, :purple, :orange, :brown]
+for (i, spin) in enumerate(spins)
+    plot!(1 ./ gas, results[i]; label=&quot;spin = $spin&quot;, color=colors[i], marker=:circle)
+end
+hline!([15/4, 10, 63/4, 23, 131/4, 45]; linestyle=:dash, color=:gray, label=&quot;&quot;)</code></pre><img src="95de7145.svg" alt="Example block output"/><h2 id="Measuring-link-observables"><a class="docs-heading-anchor" href="#Measuring-link-observables">Measuring link observables</a><a id="Measuring-link-observables-1"></a><a class="docs-heading-anchor-permalink" href="#Measuring-link-observables" title="Permalink"></a></h2><p>A link operator is diagonal in the charge on its bond, so its expectation value only needs the Schmidt spectrum on that bond, i.e. the center matrix <code>ψ.C[n]</code>. <a href="../../api/reference/#MPSKitLEMPO.link_expectation"><code>link_expectation</code></a> computes it. As an example, we compute the profile of the quadratic Casimir <span>$j_n(j_n + 1)$</span> along a chain at intermediate coupling.</p><pre><code class="language-julia hljs">N = 10
+H = su2_full(N; ga = 2.0)
+ψ₀ = FiniteMPS(N, SU2Space(1/2 =&gt; 1), SU2Space(j =&gt; 10 for j in 0:1/2:2))
+ψ, = find_groundstate(ψ₀, H, DMRG2(; trscheme = truncerror(; atol = 1.0e-10), verbosity = 0))
+
+casimir(r::SU2Irrep) = r.j * (r.j + 1)
+profile = [link_expectation(ψ, n, casimir) for n in 1:(N - 1)]</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">9-element Vector{Float64}:
+ 0.7499999999999998
+ 0.006609392041224387
+ 0.7500000153847257
+ 0.006618160688233933
+ 0.7500000154015591
+ 0.006615395713757367
+ 0.7500000153943287
+ 0.006609323234035959
+ 0.7500000000000009</code></pre><p>By Gauss&#39;s law, a bond after an odd number of spin-<span>$1/2$</span> sites carries half-integer spin, and one after an even number carries integer spin. At this coupling the odd bonds have <span>$j = 1/2$</span> (Casimir <span>$3/4$</span>) and the even bonds are mostly <span>$j = 0$</span>, with a small <span>$j = 1$</span> admixture: the strong-coupling pattern discussed above, slightly smeared by the matter term. Products of link operators on different bonds are computed by passing pairs <code>bond =&gt; F</code>, which captures correlations between the bonds:</p><pre><code class="language-julia hljs">link_expectation(ψ, 2 =&gt; casimir, 4 =&gt; casimir), profile[2] * profile[4]</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">(5.264950953588478e-5 + 2.1897682101388143e-26im, 4.374201858035747e-5)</code></pre><h2 id="Applying-a-LEMPO-to-an-MPS"><a class="docs-heading-anchor" href="#Applying-a-LEMPO-to-an-MPS">Applying a LEMPO to an MPS</a><a id="Applying-a-LEMPO-to-an-MPS-1"></a><a class="docs-heading-anchor-permalink" href="#Applying-a-LEMPO-to-an-MPS" title="Permalink"></a></h2><p>A <code>FiniteLEMPOHamiltonian</code> can be applied exactly to a <code>FiniteMPS</code>. The result is a new, unnormalized <code>FiniteMPS</code> whose bond dimension is at most that of <code>ψ</code> times that of the MPO.</p><pre><code class="language-julia hljs">Hψ = H * ψ
+dot(ψ, Hψ) ≈ expectation_value(ψ, H)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">true</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../getting_started/">« Getting Started</a><a class="docs-footer-nextpage" href="../infinite_lempo/">Infinite LEMPO »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Saturday 12 December 2026 04:45">Saturday 12 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
