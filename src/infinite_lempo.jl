@@ -1,11 +1,19 @@
 """
-`InfiniteLEMPOHamiltonian(mpo::InfiniteMPOHamiltonian, link_fcts::PeriodicVector{Union{Missing, Function}})`
+    InfiniteLEMPOHamiltonian(mpo::InfiniteMPOHamiltonian, link_fcts)
 
-Constructs an infinite LEMPO, represented as an MPO together with a vector of link functions.
+Infinite link-enhanced MPO: `mpo` plus a sum of link operators, one per bond of the unit
+cell, repeated periodically.
 
-# Arguments:
-- `mpo`: The infinite MPO Hamiltonian.
-- `link_fcts`: A periodic vector of link functions, where each function takes a link representation and returns a scalar (or is `missing`, if the function is zero).
+`link_fcts` must have length `length(mpo)` and is stored as a `PeriodicVector`.
+`link_fcts[n]` acts on the bond to the right of site `n`. It is either a function
+`F(c::Sector) -> Number`, so that the link operator multiplies the charge-`c` block of that
+bond by `F(c)`, or `missing` for no link term.
+
+# Example
+```julia
+F(c::SU2Irrep) = c.j * (c.j + 1)                 # quadratic Casimir
+H = InfiniteLEMPOHamiltonian(H_matter, fill(F, length(H_matter)))
+```
 """
 struct InfiniteLEMPOHamiltonian{O} <: AbstractMPO{O}
     mpo::InfiniteMPOHamiltonian{O}
@@ -20,14 +28,12 @@ struct InfiniteLEMPOHamiltonian{O} <: AbstractMPO{O}
 end
 
 """
-`InfiniteLEMPOHamiltonian(T, Pspaces, link_fcts::PeriodicVector{Union{Missing, Function}})`
+    InfiniteLEMPOHamiltonian([T::Type = Float64], Pspaces, link_fcts)
 
-Constructs an infinite LEMPO Hamiltonian that only acts nontrivially on links.
-
-# Arguments
-- `T`: The type of the scalars in the Hamiltonian.
-- `Pspaces`: A periodic vector of physical spaces.
-- `link_fcts`: A periodic vector of link functions, where each function takes a link representation and returns a scalar (or is `missing`, if the function is zero).
+Infinite LEMPO with only link terms: the MPO part is zero, acting on the unit cell of
+physical spaces `Pspaces` with scalar type `T`. `link_fcts` is as in
+[`InfiniteLEMPOHamiltonian(mpo, link_fcts)`](@ref InfiniteLEMPOHamiltonian) and must have
+length `length(Pspaces)`.
 """
 function InfiniteLEMPOHamiltonian(T, Pspaces, link_fcts)
     if length(link_fcts) != length(Pspaces)
@@ -42,14 +48,10 @@ Base.parent(x::InfiniteLEMPOHamiltonian) = x.mpo.W
 Base.repeat(H::InfiniteLEMPOHamiltonian{T}, n::Int) where {T} = InfiniteLEMPOHamiltonian(repeat(H.mpo, n), repeat(H.link_fcts, n))
 
 """
-`MPSKit.expectation_value(ψ::InfiniteMPS, H::InfiniteLEMPOHamiltonian, envs::AbstractMPSEnvironments = environments(ψ, H))`
+    expectation_value(ψ::InfiniteMPS, H::InfiniteLEMPOHamiltonian, [envs])
 
-Calculates the expectation value of an infinite LEMPO `H` in the infinite MPS state `ψ`, optionally using the provided environments `envs`.
-
-# Arguments
-- `ψ`: The infinite MPS state.
-- `H`: The infinite LEMPO Hamiltonian.
-- `envs`: The environments for the MPS state (default: `environments(ψ, H)`).
+Energy per unit cell: the expectation value of all MPO terms and link terms belonging to
+the `length(ψ)` sites and bonds of one unit cell.
 """
 function MPSKit.expectation_value(
     ψ::InfiniteMPS, H::InfiniteLEMPOHamiltonian,
@@ -58,7 +60,7 @@ function MPSKit.expectation_value(
     return sum(1:length(ψ)) do i
         R = (LinkTransferMatrix(H.link_fcts[i-1]) * (TransferMatrix(ψ.AC[i], H[i], ψ.AC[i]) * envs.GRs[i]))[1]
         L =  envs.GLs[i][1]
-        @tensor res = L[1 2; 3] * R[3 2; 1]
+        @plansor res = L[1 2; 3] * R[3 2; 1]
         return res
     end
 end

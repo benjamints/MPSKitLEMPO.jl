@@ -12,14 +12,13 @@ function buildSparseId(T, Pspaces)
 end
 
 """
-link_expectation(state, loc, F)
+    link_expectation(ψ, loc::Int, F)
+    link_expectation(ψ, locs, F)
 
-Calculate the expectation value of a link operator `F` at a given location `loc` in the state `state`.
-
-# Arguments
-`state`: The MPS state.
-`loc::Int`: The location of the link operator.
-`F::Function`: A function that takes a link representation and returns a scalar.
+Expectation value of the link operator with function `F` on bond `loc` (the bond to the
+right of site `loc`): `∑_c F(c) dim(c) ‖C_c‖²`, where `C = ψ.C[loc]` is the center
+matrix. For a collection `locs`, the sum over those bonds. `F(c::Sector)` must be
+real-valued, and `ψ` normalized.
 """
 function link_expectation(state, loc::Int, F::Function)
     S = zero(real(scalartype(state)))
@@ -32,19 +31,19 @@ end
 link_expectation(state, locs, F::Function) = sum(link_expectation(state, loc, F) for loc in locs)
 
 """
-link_expectation(state, ops)
+    link_expectation(ψ, ops)
+    link_expectation(ψ, loc₁ => F₁, loc₂ => F₂, ...)
 
-Calculate the expectation value of a product of link operators acting on different
-links of `state`.
-
-# Arguments
-- `state`: The MPS state.
-- `ops`: A collection of pairs `loc::Int => F::Function` (e.g. `(n1 => F1, n2 => F2)`).
+Expectation value of the product of link operators given as pairs `loc => F`, with each
+`F(c::Sector)` acting on the bond to the right of site `loc`. The order of the pairs does
+not matter, and a bond may appear more than once. With a single pair this equals
+`link_expectation(ψ, loc, F)`. `ψ` must be normalized. Tested for bosonic symmetries
+only.
 
 # Example
 ```julia
-link_expectation(state, (n1 => F1, n2 => F2))
-link_expectation(state, n1 => F1, n2 => F2)
+C(c::SU2Irrep) = c.j * (c.j + 1)
+link_expectation(ψ, 2 => C, 4 => C)             # ⟨C₂ C₄⟩
 ```
 """
 function link_expectation(state, ops)
@@ -75,6 +74,17 @@ end
 
 link_expectation(state, op::Pair, ops::Pair...) = link_expectation(state, (op, ops...))
 
+"""
+    attenuateLinks(ψ::InfiniteMPS, reps, eta) -> InfiniteMPS
+
+Multiply by `eta` every block of `ψ.AL[n]` whose right bond (bond `n`) carries a charge
+not in `reps[n]`, and return the resulting (renormalized) `InfiniteMPS`. `reps` has one
+entry per site of the unit cell, each a sector or a vector of sectors. Warns if bond `n`
+carries none of `reps[n]`.
+
+Taking `eta` small biases a state toward the charges `reps` on each bond, e.g. to select
+one superselection sector of a non-injective initial state before running VUMPS.
+"""
 function attenuateLinks(ψ::InfiniteMPS, reps, eta)
     rr = [x isa AbstractVector ? x : [x] for x in reps]
     ALs = deepcopy(ψ.AL)

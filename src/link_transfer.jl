@@ -1,11 +1,15 @@
 """
-LinkTransferMatrix
+    LinkTransferMatrix(F, [isflipped = false])
 
-The link part of the transfer matrix for a LEMPO.
+Transfer matrix of the link operator with function `F` (a function `F(c::Sector) -> Number`,
+or `missing` for none) on one bond. Use it as `T * GR` on right environments and
+`GL * T` on left environments (the latter applies `flip(T)`).
 
-# Arguments
-- `F`: A function that takes a link representation and returns a scalar, or `missing` if the function is zero.
-- `isflipped`: A boolean indicating whether the transfer matrix is flipped (i.e., the link operator acts on bra links rather than ket links).
+- On an MPO environment (`BlockTensorMap`), it adds `F(c)` times the identity level of the
+  environment to its completed level, charge block by charge block: this is how the
+  link term enters the Hamiltonian environments.
+- On a plain environment (`TensorMap`), it multiplies each charge block by `F(c)`, i.e.
+  it inserts the link operator.
 """
 struct LinkTransferMatrix <: AbstractTransferMatrix
     F::Union{Function,Missing}

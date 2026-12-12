@@ -343,6 +343,9 @@ arbitrary momenta (Appendix A of arXiv:2611.31750).
 - `solver`: the linear solver for the infinite families; its tolerance sets the
   accuracy of the result.
 
+Tested for bosonic symmetries only: the contractions are not planar and may give wrong
+signs on fermionic (`FermionParity`-graded) bonds.
+
 For example, for the energy density of one cell of the Schwinger model,
 
 ```julia

@@ -23,18 +23,18 @@ function LREnergies(
     ]
     ) * envs.GRs[end]
     TT = TransferMatrix(ψ.AC[1], H[1], ψ.AC[1]) * TT
-    @tensor subs = envs.GLs[1][1 2; 3] * TT[3 2; 1]
+    @plansor subs = envs.GLs[1][1 2; 3] * TT[3 2; 1]
 
     energiesR = PeriodicVector(map(1:length(ψ)) do i
         R = (LinkTransferMatrix(H.link_fcts[i-1])*(TransferMatrix(ψ.AC[i], H[i], ψ.AC[i])*envs.GRs[i]))[1]
         L = envs.GLs[i][1]
-        @tensor res = L[1 2; 3] * R[3 2; 1]
+        @plansor res = L[1 2; 3] * R[3 2; 1]
         return res
     end)
     energiesL = PeriodicVector(map(1:length(ψ)) do i
         R = envs.GRs[i][end]
         L = ((envs.GLs[i]*TransferMatrix(ψ.AC[i], H[i], ψ.AC[i]))*LinkTransferMatrix(H.link_fcts[i]))[end]
-        @tensor res = L[1 2; 3] * R[3 2; 1]
+        @plansor res = L[1 2; 3] * R[3 2; 1]
         return res
     end)
 
@@ -180,8 +180,15 @@ function MPSKit.right_excitation_transfer_system(
     return found
 end
 
-# Quasiparticle expectation gap
-# ------------------------------
+"""
+    expectation_gap(ϕ::InfiniteQP, H, [lenvs, renvs])
+
+Energy of the quasiparticle state `ϕ` relative to the ground state,
+`⟨ϕ|(H - E₀)|ϕ⟩ / ⟨ϕ|ϕ⟩`, computed with the effective excitation Hamiltonian. `H` is an
+`InfiniteMPO`, `InfiniteMPOHamiltonian` or `InfiniteLEMPOHamiltonian`; `lenvs` and `renvs`
+are the environments of `ϕ.left_gs` and `ϕ.right_gs`. For an eigenvector from
+`excitations` this returns its eigenvalue; for any other `ϕ` it is the Rayleigh quotient.
+"""
 function expectation_gap(ϕ::InfiniteQP, mpo::Union{InfiniteMPO,InfiniteMPOHamiltonian,InfiniteLEMPOHamiltonian},
     lenvs::AbstractMPSEnvironments=environments(ϕ.left_gs, mpo), renvs::AbstractMPSEnvironments=environments(ϕ.right_gs, mpo))
     qp_envs = environments(ϕ, mpo)

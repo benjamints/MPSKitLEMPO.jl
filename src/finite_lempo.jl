@@ -1,11 +1,23 @@
 """
-`FiniteLEMPOHamiltonian(mpo::FiniteMPOHamiltonian, link_fcts::Vector{Union{Missing, Function}})`
+    FiniteLEMPOHamiltonian(mpo::FiniteMPOHamiltonian, link_fcts)
 
-Constructs a finite LEMPO, represented as an MPO together with a vector of link functions.
+Finite link-enhanced MPO: `mpo` plus a sum of link operators, one per bond.
 
-# Arguments:
-- `mpo`: The finite MPO Hamiltonian.
-- `link_fcts`: A vector of link functions, where each function takes a link representation and returns a scalar (or is `missing`, if the function is zero).
+`link_fcts[n]` acts on the bond to the right of site `n` (the space
+`right_virtualspace(ψ, n)`). It is either a function `F(c::Sector) -> Number`, so that
+the link operator multiplies the charge-`c` block of that bond by `F(c)`, or `missing`
+for no link term. If fewer than `length(mpo)` functions are given, the list is padded
+with `missing`; more is an error.
+
+`link_fcts[end]` acts on the right boundary bond, which carries the total charge `c_tot`
+of the state, so it only adds the constant `F(c_tot)`. There is no link term on the left
+boundary bond.
+
+# Example
+```julia
+F(c::SU2Irrep) = c.j * (c.j + 1)                 # quadratic Casimir
+H = FiniteLEMPOHamiltonian(H_matter, fill(F, N - 1))
+```
 """
 struct FiniteLEMPOHamiltonian{O} <: AbstractMPO{O}
     mpo::FiniteMPOHamiltonian{O}
@@ -23,14 +35,11 @@ struct FiniteLEMPOHamiltonian{O} <: AbstractMPO{O}
 end
 
 """
-`FiniteLEMPOHamiltonian(T, Pspaces, link_fcts::Vector{Union{Missing, Function}})`
+    FiniteLEMPOHamiltonian([T::Type = Float64], Pspaces, link_fcts)
 
-Constructs a finite LEMPO Hamiltonian that only acts nontrivially on links.
-
-# Arguments
-- `T`: The type of the scalars in the Hamiltonian.
-- `Pspaces`: A vector of physical spaces.
-- `link_fcts`: A vector of link functions, where each function takes a link representation and returns a scalar (or is `missing`, if the function is zero).
+Finite LEMPO with only link terms: the MPO part is zero, acting on physical spaces
+`Pspaces` with scalar type `T`. `link_fcts` is as in
+[`FiniteLEMPOHamiltonian(mpo, link_fcts)`](@ref FiniteLEMPOHamiltonian).
 """
 function FiniteLEMPOHamiltonian(T::Type, Pspaces, link_fcts)
     Ws = buildSparseId(T,Pspaces)
@@ -43,6 +52,13 @@ FiniteLEMPOHamiltonian(Pspaces, link_fcts) = FiniteLEMPOHamiltonian(Float64, Psp
 Base.parent(x::FiniteLEMPOHamiltonian) = x.mpo.W
 Base.isfinite(x::FiniteLEMPOHamiltonian) = true
 
+"""
+    expectation_value(ψ::FiniteMPS, H::FiniteLEMPOHamiltonian, [envs])
+
+`⟨ψ|H|ψ⟩ / ⟨ψ|ψ⟩`, including the link terms. The term `link_fcts[end]` on the right
+boundary bond is evaluated on the first charge sector of that bond, which is the total
+charge of `ψ` when `ψ` has a definite charge.
+"""
 function MPSKit.expectation_value(
         ψ::FiniteMPS, H::FiniteLEMPOHamiltonian,
         envs::AbstractMPSEnvironments = environments(ψ, H)
@@ -55,6 +71,12 @@ function MPSKit.expectation_value(
     return dynamic_part + end_part
 end
 
+"""
+    *(H::FiniteLEMPOHamiltonian, ψ::FiniteMPS) -> FiniteMPS
+
+Apply `H` to `ψ` exactly, without truncation. The result has bond dimension up to
+`dim(ψ bond) × dim(MPO bond)` and is not normalized. Requires `length(ψ) > 2`.
+"""
 function Base.:*(H::FiniteLEMPOHamiltonian, mps::FiniteMPS)
     N = check_length(H, mps)
     @assert N > 2 "MPS should have at least three sites, to be implemented otherwise"
