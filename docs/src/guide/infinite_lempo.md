@@ -121,7 +121,7 @@ casimir(r::SU2Irrep) = r.j * (r.j + 1)
 [link_expectation(ψ, n, casimir) for n in 1:2]
 ```
 
-Above, we avoided non-injective states by choosing the allowed representations on each bond by hand. [`attenuateLinks`](@ref) is a complementary tool: it suppresses, by a factor `eta`, every block of an existing state whose bond carries a representation outside a given list. Here we start from a state that allows all representations on both bonds and bias it toward integer spins on the first bond and half-integer spins on the second. The probability weight of the target representations, measured with a link function that is $1$ on them and $0$ otherwise, increases accordingly.
+Above, we avoided non-injective states by choosing the allowed representations on each bond by hand. [`attenuateLinks`](@ref) is a complementary tool: it suppresses, by a factor `eta`, every block of an existing state whose bond carries a representation outside a given list. Here we start from a random state that allows all representations on both bonds, and is therefore not injective. We bias it toward integer spins on the first bond and half-integer spins on the second. Afterwards, essentially all the probability weight sits on the target representations; we measure it with a link function that is $1$ on them and $0$ otherwise.
 ```@example infinite
 P = SU2Space(1/2 => 1)
 Vall = SU2Space(j => 4 for j in 0:1/2:2)
@@ -131,5 +131,5 @@ targets = [[SU2Irrep(0), SU2Irrep(1)], [SU2Irrep(1/2), SU2Irrep(3/2)]]
 weight(ψ, n) = link_expectation(ψ, n, r -> r in targets[n] ? 1.0 : 0.0)
 
 ψa = attenuateLinks(ψr, targets, 1.0e-3)
-[weight(ψr, n) for n in 1:2], [weight(ψa, n) for n in 1:2]
+[weight(ψa, n) for n in 1:2]
 ```

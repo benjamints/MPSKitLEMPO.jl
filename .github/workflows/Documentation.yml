@@ -18,7 +18,7 @@ jobs:
   docs:
     name: Build and deploy documentation
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 360   # the guides run DMRG/VUMPS scans; 360 is the GitHub-hosted maximum
     steps:
       - uses: actions/checkout@v4
       - uses: julia-actions/setup-julia@v2

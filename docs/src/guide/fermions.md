@@ -43,7 +43,7 @@ V = Vect[FermionParity ⊠ U1Irrep]((isodd(q), q) => 6 for q in -3:3)
 
 H = schwinger(; m = 0.0, g = 1.0)
 ψ, envs = find_groundstate(InfiniteMPS(physicalspace(H), fill(V, 2)), H,
-                           VUMPS(; tol = 1.0e-10, verbosity = 0, maxiter = 300))
+                           VUMPS(; tol = 1.0e-8, verbosity = 0, maxiter = 300))
 [link_expectation(ψ, n, c -> c[2].charge^2) for n in 1:2]
 ```
 
@@ -56,7 +56,7 @@ neutral = FermionParity(0) ⊠ U1Irrep(0)
 function meson_gap(; m, g)
     H = schwinger(; m, g)
     ψ, = find_groundstate(InfiniteMPS(physicalspace(H), fill(V, 2)), H,
-                          VUMPS(; tol = 1.0e-10, verbosity = 0, maxiter = 300))
+                          VUMPS(; tol = 1.0e-8, verbosity = 0, maxiter = 300))
     Es, = excitations(H, QuasiparticleAnsatz(), 0.0, ψ; sector = neutral, num = 1)
     return real(Es[1])
 end

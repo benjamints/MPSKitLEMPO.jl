@@ -116,14 +116,14 @@ H = su2_full(N; ga = 2.0)
 casimir(r::SU2Irrep) = r.j * (r.j + 1)
 profile = [link_expectation(ψ, n, casimir) for n in 1:(N - 1)]
 ```
-The outer bonds have $j = 1/2$ exactly ($3/4$), and the inner bonds alternate between values closer to $j = 0$ and $j = 1/2$, as in the strong-coupling pattern discussed above. Products of link operators on different bonds are computed by passing pairs `bond => F`, which captures correlations between the bonds:
+By Gauss's law, a bond after an odd number of spin-$1/2$ sites carries half-integer spin, and one after an even number carries integer spin. At this coupling the odd bonds have $j = 1/2$ (Casimir $3/4$) and the even bonds are mostly $j = 0$, with a small $j = 1$ admixture: the strong-coupling pattern discussed above, slightly smeared by the matter term. Products of link operators on different bonds are computed by passing pairs `bond => F`, which captures correlations between the bonds:
 ```@example finite
 link_expectation(ψ, 2 => casimir, 4 => casimir), profile[2] * profile[4]
 ```
 
 ## Applying a LEMPO to an MPS
 
-A `FiniteLEMPOHamiltonian` can be applied exactly to a `FiniteMPS`. The result is a new, unnormalized `FiniteMPS` whose bond dimension is that of `ψ` times that of the MPO.
+A `FiniteLEMPOHamiltonian` can be applied exactly to a `FiniteMPS`. The result is a new, unnormalized `FiniteMPS` whose bond dimension is at most that of `ψ` times that of the MPO.
 ```@example finite
 Hψ = H * ψ
 dot(ψ, Hψ) ≈ expectation_value(ψ, H)
