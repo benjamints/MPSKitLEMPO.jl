@@ -1,5 +1,5 @@
 using Documenter
-using MPSKitLEMPO
+using MPSKitLEMPO, MPSKit
 
 makedocs(
     sitename = "MPSKitLEMPO.jl",
@@ -21,6 +21,8 @@ makedocs(
         "API Reference" => "api/reference.md"
     ],
     checkdocs = :exports,
+    # DOCS_DRAFT=true skips running the examples (quick local check of text and references)
+    draft = get(ENV, "DOCS_DRAFT", "false") == "true",
 )
 
 deploydocs(

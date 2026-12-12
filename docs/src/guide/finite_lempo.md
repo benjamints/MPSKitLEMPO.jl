@@ -13,7 +13,7 @@ H = \begin{pmatrix} 1 & 0 & 0 \end{pmatrix} \begin{pmatrix} I_1 & -\frac{1}{2a}S
 Note that the $U_n$ operators have been suppressed here; indeed, they can all be set to 1 by an appropriate gauge transformation. When we enter an MPO in `MPSKit.jl`, we do not need to explicitly include $U_n$; by using symmetric matrix product states, we guarantee local gauge invariance automatically.
 
 The following function builds this MPO in `MPSKit.jl` (note that we work with the dimensionless operator $H/g$, and so the dimensionless parameter is $ga$):
-```@example finite; output = false
+```@example finite
 using MPSKit, TensorKit
 
 function su2_matter(N::Int; spin::Real = 1 / 2, ga::Real = 1.0)
@@ -44,29 +44,31 @@ function su2_matter(N::Int; spin::Real = 1 / 2, ga::Real = 1.0)
 
     return FiniteMPOHamiltonian(A)
 end
+nothing # hide
 ```
 
 ## Creating a `FiniteLEMPOHamiltonian`
 
 To construct a `FiniteLEMPOHamiltonian`, we first construct a `FiniteMPOHamiltonian` (for instance, using the function above). We then build a vector of link functions, each of which takes a sector of the bond (here an `SU2Irrep`) and returns a number (see the [conventions](getting_started.md#Conventions-for-link-functions)). Since a chain of $N$ sites has $N - 1$ internal bonds, we pass $N - 1$ functions; the list is padded with `missing` for the boundary bond.
 
-```@example finite; output = false
+```@example finite
 using MPSKitLEMPO, MPSKit, TensorKit
 
 function su2_full(N::Int; spin::Real = 1 / 2, ga::Real = 1.0)
     H_matter = su2_matter(N; spin, ga)
 
-    F(r::SU2Irrep) = 0.5 * ga * (r.j * (r.j + 1) / 2)
+    F(r::SU2Irrep) = 0.5 * ga * r.j * (r.j + 1)   # (g a / 2) LᴬLᴬ, in units of g
 
     return FiniteLEMPOHamiltonian(H_matter, fill(F, N - 1))
 end
+nothing # hide
 ```
 
 ## Using with DMRG
 
 Finite LEMPO Hamiltonians can be used with standard DMRG algorithms from `MPSKit.jl`. As an example, it is straightforward to show that in the limit of large $ga$, our example Hamiltonian has a ground state energy of
 ```math
-\frac{E_0}{g^2 a} =  \frac{1}{2} j(j+1) + \frac{1}{2}\begin{cases} (N-3) (j/2) (j/2+1)/2 & 2j = 0\pmod{4} \\ (N-4) (j^2 + 2j + 1/4)/8 + (j^2 + j - 3/4)/8 & 2j = 1\pmod{4} \\ (N-4) (j+1)^2/8 + (j^2 - 1)/8 & 2j = 2\pmod{4}  \\ (N-4) (j^2 + 2j + 1/4)/8 + (j^2 + 3j + 5/4)/8 & 2j = 3\pmod{4}  \end{cases}
+\frac{E_0}{g^2 a} = j(j+1) + \begin{cases} (N-3) (j/2) (j/2+1)/2 & 2j = 0\pmod{4} \\ (N-4) (j^2 + 2j + 1/4)/8 + (j^2 + j - 3/4)/8 & 2j = 1\pmod{4} \\ (N-4) (j+1)^2/8 + (j^2 - 1)/8 & 2j = 2\pmod{4}  \\ (N-4) (j^2 + 2j + 1/4)/8 + (j^2 + 3j + 5/4)/8 & 2j = 3\pmod{4}  \end{cases}
 ```
 This formula comes from minimizing the link energy. On the first and last link, we have to have spin-$j$; on the links in between, we can minimize the energy with an alternating pattern of spins (unless $j$ is an even integer, in which case we have spin-$j/2$ uniformly).
 
@@ -101,7 +103,7 @@ colors = [:blue, :red, :green, :purple, :orange, :brown]
 for (i, spin) in enumerate(spins)
     plot!(1 ./ gas, results[i]; label="spin = $spin", color=colors[i], marker=:circle)
 end
-hline!([15/8, 5, 63/8, 23/2, 131/8, 45/2]; linestyle=:dash, color=:gray, label="")
+hline!([15/4, 10, 63/4, 23, 131/4, 45]; linestyle=:dash, color=:gray, label="")
 ```
 
 ## Measuring link observables
