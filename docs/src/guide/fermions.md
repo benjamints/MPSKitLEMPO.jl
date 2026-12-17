@@ -6,12 +6,12 @@ Gauge theories with fermionic matter are handled by giving the MPS a fermionic s
 
 In the Kogut–Susskind (staggered) discretization, a Dirac fermion is split over two sites: particles live on even sites and antiparticles on odd sites. For $N$ flavors with a U(1) symmetry, [`staggered_c⁺cN`](@ref) builds the operators for flavor $k$ in the symmetry `FermionParity ⊠ U1Irrep`:
 
-- `staggered_c⁺cN(k, N, isodd(i), isodd(j))` is the hopping $c^\dagger_{k}(i)\, c_{k}(j)$;
-- `staggered_c⁺cN(k, N, isodd(i))` is the number operator $c^\dagger_k c_k$ on site $i$.
+- `staggered_c⁺cN(k, N, isodd_site(i), isodd_site(j))` is the hopping $c^\dagger_{k}(i)\, c_{k}(j)$;
+- `staggered_c⁺cN(k, N, isodd_site(i))` is the number operator $c^\dagger_k c_k$ on site $i$.
 
 The U(1) charge of a mode is its occupation $n$ on even sites and $n - 1$ on odd sites. The bare vacuum, with odd sites filled and even sites empty, therefore has zero charge everywhere. When the flavor symmetry should be kept explicit, [`staggered_c⁺cSUN`](@ref) builds the flavor-summed operators $\sum_a c^\dagger_a(i) c_a(j)$ and $\sum_a c^\dagger_a c_a$ in `FermionParity ⊠ U1Irrep ⊠ SUNIrrep{N}`.
 
-These operators are designed for the `@mpoham` macro of `MPSKitModels.jl`. To make the staggering convenient to write, `MPSKitLEMPO.jl` defines `isodd` and `iseven` for the lattice points of `MPSKitModels.jl`.
+In the `@mpoham` macro of `MPSKitModels.jl`, the indices are lattice points. [`isodd_site`](@ref) tests whether the sum of their coordinates is odd. On a chain this is the parity of the site number.
 
 ## The Schwinger model
 
@@ -26,9 +26,9 @@ using MPSKit, MPSKitModels, MPSKitLEMPO, TensorKit
 function schwinger(; m = 0.0, g = 1.0)
     lattice = InfiniteChain(2)
     H_matter = @mpoham sum(
-        -0.5im * (staggered_c⁺cN(1, 1, isodd(i), isodd(j)){i, j} -
-                  staggered_c⁺cN(1, 1, isodd(i), isodd(j))'{i, j}) +
-            m * (isodd(i) ? -1 : 1) * staggered_c⁺cN(1, 1, isodd(i)){i}
+        -0.5im * (staggered_c⁺cN(1, 1, isodd_site(i), isodd_site(j)){i, j} -
+                  staggered_c⁺cN(1, 1, isodd_site(i), isodd_site(j))'{i, j}) +
+            m * (isodd_site(i) ? -1 : 1) * staggered_c⁺cN(1, 1, isodd_site(i)){i}
             for (i, j) in nearest_neighbours(lattice)
     )
     E²(c) = c[2].charge^2      # c = FermionParity ⊠ U1Irrep

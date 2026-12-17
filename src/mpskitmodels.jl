@@ -1,7 +1,15 @@
-Base.isodd(l::LatticePoint) = isodd(sum(l.coordinates))
-Base.iseven(l::LatticePoint) = iseven(sum(l.coordinates))
+"""
+    isodd_site(i::LatticePoint) -> Bool
+
+Return `true` if the sum of the lattice coordinates of `i` is odd. On a chain
+this is the parity of the site number. Use this with [`staggered_c⁺cN`](@ref)
+and [`staggered_c⁺cSUN`](@ref) in `@mpoham` expressions.
+"""
+isodd_site(i::LatticePoint) = isodd(sum(i.coordinates))
 
 function staggered_cSUN(N, oddsite)
+    # SU(1) is trivial. An empty Dynkin label is unsupported by SUNRepresentations 0.5.
+    N == 1 && return staggered_cN(1, 1, oddsite)
     if oddsite
         P = Vect[FermionParity⊠U1Irrep⊠SUNIrrep{N, N - 1}]((isodd(k - N), k - N, ntuple(m -> m == k ? 1 : 0, N - 1)) => 1 for k in 0:N)
     else
@@ -23,7 +31,8 @@ end
 Operators for staggered fermions with `N` flavors and `FermionParity ⊠ U1Irrep ⊠
 SUNIrrep{N}` symmetry. The site space contains one state per fermion number
 `n = 0, …, N`, in the `n`-th antisymmetric irrep of SU(N), with U(1) charge `n` on even
-sites and `n - N` on odd sites (`oddsite = true`).
+sites and `n - N` on odd sites (`oddsite = true`). For `N = 1`, SU(1) is trivial
+and the operators use only `FermionParity ⊠ U1Irrep`, as in [`staggered_c⁺cN`](@ref).
 
 - `staggered_c⁺cSUN(N, oddsite1, oddsite2)`: the two-site hopping `∑ₐ c⁺ₐ(i) cₐ(j)` between
   a site of parity `oddsite1` and one of parity `oddsite2`.
@@ -75,16 +84,17 @@ with occupation `n ∈ {0, 1}` has U(1) charge `n` on even sites and `n - 1` on 
   a site of parity `oddsite1` and one of parity `oddsite2`.
 - `staggered_c⁺cN(k, N, oddsite)`: the on-site number operator `c⁺ₖ cₖ`.
 
-Fermionic signs are carried by the `FermionParity` grading. Used with MPSKitModels'
-`@mpoham`, in which MPSKitLEMPO lets `isodd`/`iseven` act on lattice points. See also
+Fermionic signs are carried by the `FermionParity` grading. With `@mpoham`, use
+[`isodd_site`](@ref) to obtain the parity of each lattice point. See also
 [`staggered_c⁺cSUN`](@ref).
 
 # Example
 ```julia
 lat = InfiniteChain(2)
-H = @mpoham sum(-0.5im * (staggered_c⁺cN(1, 1, isodd(i), isodd(j)){i,j} -
-                          staggered_c⁺cN(1, 1, isodd(i), isodd(j))'{i,j}) +
-                m * (isodd(i) ? -1 : 1) * staggered_c⁺cN(1, 1, isodd(i)){i}
+m = 0.3
+H = @mpoham sum(-0.5im * (staggered_c⁺cN(1, 1, isodd_site(i), isodd_site(j)){i,j} -
+                          staggered_c⁺cN(1, 1, isodd_site(i), isodd_site(j))'{i,j}) +
+                m * (isodd_site(i) ? -1 : 1) * staggered_c⁺cN(1, 1, isodd_site(i)){i}
                 for (i, j) in nearest_neighbours(lat))
 ```
 """

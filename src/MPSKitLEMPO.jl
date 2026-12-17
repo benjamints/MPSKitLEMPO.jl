@@ -1,6 +1,5 @@
 module MPSKitLEMPO
 
-using Base.Threads
 using TensorKit
 using OhMyThreads
 using SUNRepresentations
@@ -20,7 +19,7 @@ using BlockTensorKit: BlockTensorMap
 export FiniteLEMPOHamiltonian, InfiniteLEMPOHamiltonian
 export LinkTransferMatrix, expectation_gap
 export link_expectation, attenuateLinks
-export staggered_c⁺cN, staggered_c⁺cSUN
+export isodd_site, staggered_c⁺cN, staggered_c⁺cSUN
 export qp_matrix_element
 
 include("utility.jl")

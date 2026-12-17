@@ -32,6 +32,7 @@ qp_matrix_element
 ## Staggered fermions
 
 ```@docs
+isodd_site
 staggered_c⁺cN
 staggered_c⁺cSUN
 ```

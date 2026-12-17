@@ -79,7 +79,7 @@ function gs_energy(N::Int; spin::Real = 1/2, ga::Real = 1.0)
     virtual_space = SU2Space([i => 10 for i=0:1/2:spin]...)
     ψ₀ = FiniteMPS(N, physical_space, virtual_space)
 
-    ψ, _, _ = find_groundstate(ψ₀, H, DMRG2(; trscheme = truncerror(; atol = 1.0e-12)))
+    ψ, _, _ = find_groundstate(ψ₀, H, DMRG2(; trunc = truncerror(; atol = 1.0e-12)))
 
     return real(expectation_value(ψ, H))
 end
@@ -113,7 +113,7 @@ A link operator is diagonal in the charge on its bond, so its expectation value 
 N = 10
 H = su2_full(N; ga = 2.0)
 ψ₀ = FiniteMPS(N, SU2Space(1/2 => 1), SU2Space(j => 10 for j in 0:1/2:2))
-ψ, = find_groundstate(ψ₀, H, DMRG2(; trscheme = truncerror(; atol = 1.0e-10), verbosity = 0))
+ψ, = find_groundstate(ψ₀, H, DMRG2(; trunc = truncerror(; atol = 1.0e-10), verbosity = 0))
 
 casimir(r::SU2Irrep) = r.j * (r.j + 1)
 profile = [link_expectation(ψ, n, casimir) for n in 1:(N - 1)]

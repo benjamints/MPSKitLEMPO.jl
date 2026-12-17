@@ -12,7 +12,7 @@ end
 
 function LREnergies(
     ψ::InfiniteMPS, H::InfiniteLEMPOHamiltonian,
-    envs::AbstractMPSEnvironments=environments(ψ, H)
+    envs::AbstractMPSEnvironments=environments(ψ, H, ψ)
 )
     TT = ProductTransferMatrix(
         [
@@ -43,25 +43,15 @@ function LREnergies(
     return EL, ER
 end
 
-function MPSKit.effective_excitation_hamiltonian(
-    H::InfiniteLEMPOHamiltonian, ϕ::QP,
-    envs=environments(ϕ, H),
-    energy=effective_excitation_renormalization_energy(H, ϕ, envs.leftenvs, envs.rightenvs)
-)
-    ϕ′ = similar(ϕ)
-    tforeach(1:length(ϕ); scheduler=Defaults.scheduler[]) do loc
-        return ϕ′[loc] = _effective_excitation_local_apply(loc, ϕ, H, energy[loc], envs)
-    end
-    return ϕ′
-end
-
-function MPSKit._effective_excitation_local_apply(site, ϕ, H::InfiniteLEMPOHamiltonian, E::Number, envs)
-    return _effective_excitation_local_apply(site, ϕ, H.mpo, E, envs)
+function MPSKit._effective_excitation_local_apply(
+        site, ϕ, H::InfiniteLEMPOHamiltonian, E::Number, envs; kwargs...
+    )
+    return _effective_excitation_local_apply(site, ϕ, H.mpo, E, envs; kwargs...)
 end
 
 function MPSKit.left_excitation_transfer_system(
     GBL, H::InfiniteLEMPOHamiltonian, exci;
-    mom=exci.momentum, solver=Defaults.linearsolver
+    mom=exci.momentum, solver=Defaults.linearsolver, backend=MPSKit.DefaultBackend()
 )
     len = length(H)
     found = zerovector(GBL)
@@ -82,13 +72,13 @@ function MPSKit.left_excitation_transfer_system(
                 [
                 isodd(i) ?
                 LinkTransferMatrix(H.link_fcts[div(i + 1, 2)-1]) :
-                TransferMatrix(exci.right_gs.AR[div(i + 1, 2)], H[div(i + 1, 2)][:, 1, 1, :], exci.left_gs.AL[div(i + 1, 2)])
+                TransferMatrix(exci.right_gs.AR[div(i + 1, 2)], H[div(i + 1, 2)][:, 1, 1, :], exci.left_gs.AL[div(i + 1, 2)]; backend)
                 for i in 2:(2*length(H))+1
             ]
             )
         else
             H_partial = map(h -> getindex(h, 1:i, 1, 1, 1:i), parent(H))
-            T = TransferMatrix(exci.right_gs.AR, H_partial, exci.left_gs.AL)
+            T = TransferMatrix(exci.right_gs.AR, H_partial, exci.left_gs.AL; backend)
         end
         start = scale!(last(found[1:i] * T), cis(-mom * len))
         if istrivial(exci) && isidentitylevel(H.mpo, i)
@@ -99,13 +89,13 @@ function MPSKit.left_excitation_transfer_system(
 
         if !isemptylevel(H.mpo, i)
             if isidentitylevel(H.mpo, i)
-                T = TransferMatrix(exci.right_gs.AR, exci.left_gs.AL)
+                T = TransferMatrix(exci.right_gs.AR, exci.left_gs.AL; backend)
                 if istrivial(exci)
                     T = regularize(T, ρ_left, ρ_right)
                 end
             else
                 T = TransferMatrix(
-                    exci.right_gs.AR, map(h -> h[i, 1, 1, i], parent(H)), exci.left_gs.AL
+                    exci.right_gs.AR, map(h -> h[i, 1, 1, i], parent(H)), exci.left_gs.AL; backend
                 )
             end
 
@@ -122,7 +112,7 @@ end
 function MPSKit.right_excitation_transfer_system(
     GBR, H::InfiniteLEMPOHamiltonian, exci;
     mom=exci.momentum,
-    solver=Defaults.linearsolver
+    solver=Defaults.linearsolver, backend=MPSKit.DefaultBackend()
 )
     len = length(H)
     found = zerovector(GBR)
@@ -143,13 +133,13 @@ function MPSKit.right_excitation_transfer_system(
                 [
                 isodd(i) ?
                 LinkTransferMatrix(H.link_fcts[div(i + 1, 2)-1]) :
-                TransferMatrix(exci.left_gs.AL[div(i + 1, 2)], H[div(i + 1, 2)][:, 1, 1, :], exci.right_gs.AR[div(i + 1, 2)])
+                TransferMatrix(exci.left_gs.AL[div(i + 1, 2)], H[div(i + 1, 2)][:, 1, 1, :], exci.right_gs.AR[div(i + 1, 2)]; backend)
                 for i in 1:(2*length(H))
             ]
             )
         else
             H_partial = map(h -> h[i:end, 1, 1, i:end], parent(H))
-            T = TransferMatrix(exci.left_gs.AL, H_partial, exci.right_gs.AR)
+            T = TransferMatrix(exci.left_gs.AL, H_partial, exci.right_gs.AR; backend)
         end
         start = scale!(first(T * found[i:odim]), cis(mom * len))
         if istrivial(exci) && isidentitylevel(H.mpo, i)
@@ -160,13 +150,13 @@ function MPSKit.right_excitation_transfer_system(
 
         if !isemptylevel(H.mpo, i)
             if isidentitylevel(H.mpo, i)
-                tm = TransferMatrix(exci.left_gs.AL, exci.right_gs.AR)
+                tm = TransferMatrix(exci.left_gs.AL, exci.right_gs.AR; backend)
                 if istrivial(exci)
                     tm = regularize(tm, ρ_left, ρ_right)
                 end
             else
                 tm = TransferMatrix(
-                    exci.left_gs.AL, map(h -> h[i, 1, 1, i], parent(H)), exci.right_gs.AR
+                    exci.left_gs.AL, map(h -> h[i, 1, 1, i], parent(H)), exci.right_gs.AR; backend
                 )
             end
 
@@ -190,8 +180,8 @@ are the environments of `ϕ.left_gs` and `ϕ.right_gs`. For an eigenvector from
 `excitations` this returns its eigenvalue; for any other `ϕ` it is the Rayleigh quotient.
 """
 function expectation_gap(ϕ::InfiniteQP, mpo::Union{InfiniteMPO,InfiniteMPOHamiltonian,InfiniteLEMPOHamiltonian},
-    lenvs::AbstractMPSEnvironments=environments(ϕ.left_gs, mpo), renvs::AbstractMPSEnvironments=environments(ϕ.right_gs, mpo))
-    qp_envs = environments(ϕ, mpo)
+    lenvs::AbstractMPSEnvironments=environments(ϕ.left_gs, mpo, ϕ.left_gs), renvs::AbstractMPSEnvironments=environments(ϕ.right_gs, mpo, ϕ.right_gs))
+    qp_envs = environments(ϕ, mpo, ϕ; lenvs, renvs)
     E = effective_excitation_renormalization_energy(mpo, ϕ, lenvs, renvs)
     opψ = effective_excitation_hamiltonian(mpo, ϕ, qp_envs, E)
 

@@ -61,7 +61,7 @@ charge of `ψ` when `ψ` has a definite charge.
 """
 function MPSKit.expectation_value(
         ψ::FiniteMPS, H::FiniteLEMPOHamiltonian,
-        envs::AbstractMPSEnvironments = environments(ψ, H)
+        envs::AbstractMPSEnvironments = environments(ψ, H, ψ)
     )
     dynamic_part = dot(ψ, H.mpo, ψ, envs) / dot(ψ, ψ)
 

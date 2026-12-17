@@ -20,25 +20,33 @@ struct LEMPO_AC2 <: DerivativeOperator
 end
 
 function MPSKit.C_hamiltonian(
-    site::Int, below::_HAM_MPS_TYPES, operator::Union{FiniteLEMPOHamiltonian, InfiniteLEMPOHamiltonian}, 
-    above::_HAM_MPS_TYPES, envs)
-    return MPSKit.MPO_C_Hamiltonian(leftenv(envs, site, below) * TransferMatrix(below.AL[site], operator[site], below.AL[site]), rightenv(envs, site, below))
+        site::Int, below::_HAM_MPS_TYPES, operator::Union{FiniteLEMPOHamiltonian, InfiniteLEMPOHamiltonian},
+        above::_HAM_MPS_TYPES, envs; prepare = false,
+        backend = MPSKit.DefaultBackend(), allocator = MPSKit.DefaultAllocator()
+    )
+    left = leftenv(envs, site, below; backend, allocator) *
+        TransferMatrix(above.AL[site], operator[site], below.AL[site]; backend, allocator)
+    right = rightenv(envs, site, below; backend, allocator)
+    op = MPSKit.MPO_C_Hamiltonian(left, right, backend, allocator)
+    return prepare ? MPSKit.prepare_operator!!(op) : op
 end
 
 function MPSKit.AC_hamiltonian(
         site::Int, below::_HAM_MPS_TYPES, operator::Union{FiniteLEMPOHamiltonian, InfiniteLEMPOHamiltonian},
-        above::_HAM_MPS_TYPES, envs
+        above::_HAM_MPS_TYPES, envs; prepare = prepare_derivatives(), kwargs...
     )
-    return AC_hamiltonian(site, below, operator.mpo, above, envs; prepare=prepare_derivatives())
+    return AC_hamiltonian(site, below, operator.mpo, above, envs; prepare, kwargs...)
 end
 
 function MPSKit.AC2_hamiltonian(
         site::Int, below::_HAM_MPS_TYPES, operator::Union{FiniteLEMPOHamiltonian, InfiniteLEMPOHamiltonian},
-        above::_HAM_MPS_TYPES, envs
+        above::_HAM_MPS_TYPES, envs; prepare = prepare_derivatives(), kwargs...
     )
-    return LEMPO_AC2(AC2_hamiltonian(site, below, operator.mpo, above, envs; prepare=prepare_derivatives()), operator.link_fcts[site], leftenv(envs, site, below)[1], rightenv(envs, site + 1, below)[end])
+    ac2 = AC2_hamiltonian(site, below, operator.mpo, above, envs; prepare, kwargs...)
+    left = leftenv(envs, site, below; kwargs...)[1]
+    right = rightenv(envs, site + 1, below; kwargs...)[end]
+    return LEMPO_AC2(ac2, operator.link_fcts[site], left, right)
 end
-
 
 function (P::LEMPO_AC2)(v::MPOTensor)
     if ismissing(P.F)

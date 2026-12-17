@@ -55,7 +55,7 @@ the `length(ψ)` sites and bonds of one unit cell.
 """
 function MPSKit.expectation_value(
     ψ::InfiniteMPS, H::InfiniteLEMPOHamiltonian,
-    envs::AbstractMPSEnvironments=environments(ψ, H)
+    envs::AbstractMPSEnvironments=environments(ψ, H, ψ)
 )
     return sum(1:length(ψ)) do i
         R = (LinkTransferMatrix(H.link_fcts[i-1]) * (TransferMatrix(ψ.AC[i], H[i], ψ.AC[i]) * envs.GRs[i]))[1]
@@ -66,7 +66,7 @@ function MPSKit.expectation_value(
 end
 # function MPSKit.expectation_value(
 #     ψ::InfiniteMPS, H::InfiniteLEMPOHamiltonian,
-#     envs::AbstractMPSEnvironments=environments(ψ, H)
+#     envs::AbstractMPSEnvironments=environments(ψ, H, ψ)
 # )
 #     return sum(1:length(ψ)) do i
 #         return contract_mpo_expval(

@@ -20,12 +20,12 @@ using TensorKit
 
         virtual_space = ZNSpace{N}(k => 2 for k in 1:N)
         ψ₀ = InfiniteMPS(physicalspace(HL), fill(virtual_space, length(HL)))
-        ψ, _ = find_groundstate(ψ₀, HL, VUMPS(; verbosity=0, finalize=(iter, ψ, H, envs) -> changebonds(ψ, H, VUMPSSvdCut(; trscheme=truncerror(atol=1e-8)), envs), tol=1e-6))
+        ψ, _ = find_groundstate(ψ₀, HL, VUMPS(; verbosity=0, finalize=(iter, ψ, H, envs) -> changebonds(ψ, H, VUMPSSvdCut(; trunc=truncerror(atol=1e-8)), envs), tol=1e-6))
         e1 = expectation_value(ψ, HL)
 
         virtual_space = ℂ^(N * 2)
         ψ₀ = InfiniteMPS(physicalspace(HS), fill(virtual_space, length(HS)))
-        ψ, _ = find_groundstate(ψ₀, HS, VUMPS(; verbosity=0, finalize=(iter, ψ, H, envs) -> changebonds(ψ, H, VUMPSSvdCut(; trscheme=truncerror(atol=1e-8)), envs), tol=1e-6))
+        ψ, _ = find_groundstate(ψ₀, HS, VUMPS(; verbosity=0, finalize=(iter, ψ, H, envs) -> changebonds(ψ, H, VUMPSSvdCut(; trunc=truncerror(atol=1e-8)), envs), tol=1e-6))
         e2 = expectation_value(ψ, HS)
 
         @test e1 ≈ e2

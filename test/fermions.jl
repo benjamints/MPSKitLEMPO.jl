@@ -12,9 +12,9 @@ using TensorKit
 @testset "Fermionic LEMPO: zero/constant link function vs plain MPO" begin
     N = 2
     lat = InfiniteChain(2)
-    H = @mpoham sum(-0.5im * (staggered_c⁺cN(k, N, isodd(i), isodd(j)){i,j} -
-                              staggered_c⁺cN(k, N, isodd(i), isodd(j))'{i,j}) +
-                    0.3 * (isodd(i) ? -1 : 1) * staggered_c⁺cN(k, N, isodd(i)){i}
+    H = @mpoham sum(-0.5im * (staggered_c⁺cN(k, N, isodd_site(i), isodd_site(j)){i,j} -
+                              staggered_c⁺cN(k, N, isodd_site(i), isodd_site(j))'{i,j}) +
+                    0.3 * (isodd_site(i) ? -1 : 1) * staggered_c⁺cN(k, N, isodd_site(i)){i}
                     for k in 1:N, (i, j) in nearest_neighbours(lat))
     H0 = InfiniteLEMPOHamiltonian(H, fill(r -> 0.0, 2))
     Hc = InfiniteLEMPOHamiltonian(H, fill(r -> 0.25, 2))

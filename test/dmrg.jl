@@ -28,8 +28,8 @@ module TestDMRG
             virtual_space = SU2Space(l => 2 for l in 0:0.5:3)
             ψ₀ = FiniteMPS(N, SU2Space(spin => 1), virtual_space)
 
-            ψL, envs, delta = find_groundstate(ψ₀, HL, DMRG2(; trscheme = truncerror(; atol = 1.0e-8), verbosity = 0))
-            ψG, envs, delta = find_groundstate(ψ₀, HG, DMRG2(; trscheme = truncerror(; atol = 1.0e-8), verbosity = 0))
+            ψL, envs, delta = find_groundstate(ψ₀, HL, DMRG2(; trunc = truncerror(; atol = 1.0e-8), verbosity = 0))
+            ψG, envs, delta = find_groundstate(ψ₀, HG, DMRG2(; trunc = truncerror(; atol = 1.0e-8), verbosity = 0))
 
             @test abs(dot(ψL, ψG)) ≈ 1
         end

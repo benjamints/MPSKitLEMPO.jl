@@ -1,6 +1,12 @@
-function MPSKit.environments(exci::InfiniteQP, H::InfiniteLEMPOHamiltonian, lenvs, renvs; kwargs...)
+function MPSKit.environments(
+        exci::InfiniteQP, H::InfiniteLEMPOHamiltonian, above::InfiniteQP = exci, alg = nothing;
+        lenvs = environments(exci.left_gs, H, exci.left_gs),
+        renvs = istopological(exci) ? environments(exci.right_gs, H, exci.right_gs) : lenvs,
+        backend = MPSKit.DefaultBackend(), scheduler = Defaults.scheduler[], kwargs...
+    )
     ids = findall(Base.Fix1(isidentitylevel, H.mpo), 2:(size(H[1], 1)-1)) .+ 1
-    solver = environment_alg(exci, H.mpo, exci; kwargs...)
+    solver = isnothing(alg) ? environment_alg(exci, H.mpo, above; kwargs...) :
+        MPSKit.resolve_environment_solver(alg, exci, H.mpo, above)
 
     AL = exci.left_gs.AL
     AR = exci.right_gs.AR
@@ -10,10 +16,10 @@ function MPSKit.environments(exci::InfiniteQP, H::InfiniteLEMPOHamiltonian, lenv
 
     zerovector!(lBs[1])
     for pos in 1:length(exci)
-        lBs[pos+1] = lBs[pos] * TransferMatrix(AR[pos], H[pos], AL[pos]) /
+        lBs[pos+1] = lBs[pos] * TransferMatrix(AR[pos], H[pos], AL[pos]; backend) /
                      cis(exci.momentum)
         lBs[pos+1] += leftenv(lenvs, pos, exci.left_gs) *
-                      TransferMatrix(exci[pos], H[pos], AL[pos]) / cis(exci.momentum)
+                      TransferMatrix(exci[pos], H[pos], AL[pos]; backend) / cis(exci.momentum)
 
         lBs[pos+1] = lBs[pos+1] * LinkTransferMatrix(H.link_fcts[pos+1])
 
@@ -28,9 +34,9 @@ function MPSKit.environments(exci::InfiniteQP, H::InfiniteLEMPOHamiltonian, lenv
 
     zerovector!(rBs[end])
     for pos in length(exci):-1:1
-        rBs[pos-1] = TransferMatrix(AL[pos], H[pos], AR[pos]) *
+        rBs[pos-1] = TransferMatrix(AL[pos], H[pos], AR[pos]; backend) *
                      rBs[pos] * cis(exci.momentum)
-        rBs[pos-1] += TransferMatrix(exci[pos], H[pos], AR[pos]) *
+        rBs[pos-1] += TransferMatrix(exci[pos], H[pos], AR[pos]; backend) *
                       rightenv(renvs, pos, exci.right_gs) * cis(exci.momentum)
 
         rBs[pos-1] = LinkTransferMatrix(H.link_fcts[pos-1]) * rBs[pos-1]
@@ -44,18 +50,17 @@ function MPSKit.environments(exci::InfiniteQP, H::InfiniteLEMPOHamiltonian, lenv
         end
     end
 
-    @sync begin
-        Threads.@spawn $lBs[1] = left_excitation_transfer_system(
-            $lBs[1], $H, $exci; solver=$solver
-        )
-        Threads.@spawn $rBs[end] = right_excitation_transfer_system(
-            $rBs[end], $H, $exci; solver=$solver
-        )
+    tforeach(1:2; scheduler) do side
+        if side == 1
+            lBs[1] = left_excitation_transfer_system(lBs[1], H, exci; solver, backend)
+        else
+            rBs[end] = right_excitation_transfer_system(rBs[end], H, exci; solver, backend)
+        end
     end
 
     lB_cur = lBs[1]
     for i in 1:(length(exci)-1)
-        lB_cur = lB_cur * TransferMatrix(AR[i], H[i], AL[i]) / cis(exci.momentum)
+        lB_cur = lB_cur * TransferMatrix(AR[i], H[i], AL[i]; backend) / cis(exci.momentum)
         lB_cur = lB_cur * LinkTransferMatrix(H.link_fcts[i])
 
         if istrivial(exci) && !isempty(ids)
@@ -71,7 +76,7 @@ function MPSKit.environments(exci::InfiniteQP, H::InfiniteLEMPOHamiltonian, lenv
 
     rB_cur = rBs[end]
     for i in length(exci):-1:2
-        rB_cur = TransferMatrix(AL[i], H[i], AR[i]) * rB_cur * cis(exci.momentum)
+        rB_cur = TransferMatrix(AL[i], H[i], AR[i]; backend) * rB_cur * cis(exci.momentum)
         rB_cur = LinkTransferMatrix(H.link_fcts[i-1]) * rB_cur
 
         if istrivial(exci) && !isempty(ids)

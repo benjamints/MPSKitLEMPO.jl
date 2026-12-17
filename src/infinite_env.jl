@@ -1,20 +1,17 @@
 function MPSKit.environments(
-    below::InfiniteMPS, operator::InfiniteLEMPOHamiltonian,
-    above::InfiniteMPS=below; kwargs...
-)
+        below::InfiniteMPS, operator::InfiniteLEMPOHamiltonian, above::InfiniteMPS = below,
+        alg = nothing; kwargs...
+    )
     GLs, GRs = initialize_environments(below, operator.mpo, above)
     envs = InfiniteEnvironments(GLs, GRs)
-    return recalculate!(envs, below, operator, above; kwargs...)
+    return recalculate!(envs, below, operator, above, alg; kwargs...)
 end
 
 function MPSKit.recalculate!(
-    envs::InfiniteEnvironments, below::InfiniteMPS,
-    operator::InfiniteLEMPOHamiltonian,
-    above::InfiniteMPS=below;
-    timeroutput=nothing, # captured here so it is not forwarded to `environment_alg`
-    # (MPSKit ≥0.13.13 threads a `timeroutput` kwarg through `recalculate!`)
-    kwargs...
-)
+        envs::InfiniteEnvironments, below::InfiniteMPS, operator::InfiniteLEMPOHamiltonian,
+        above::InfiniteMPS = below, alg = nothing;
+        timeroutput = nothing, backend = MPSKit.DefaultBackend(), scheduler = Defaults.scheduler[], kwargs...
+    )
     if !issamespace(envs, below, operator.mpo, above)
         # TODO: in-place initialization?
         GLs, GRs = initialize_environments(below, operator.mpo, above)
@@ -22,20 +19,21 @@ function MPSKit.recalculate!(
         copy!(envs.GRs, GRs)
     end
 
-    alg = environment_alg(below, operator.mpo, above; kwargs...)
-
-    @sync begin
-        @spawn compute_leftenvs!(envs, below, operator, above, alg)
-        @spawn compute_rightenvs!(envs, below, operator, above, alg)
+    solver = isnothing(alg) ? environment_alg(below, operator.mpo, above; kwargs...) :
+        MPSKit.resolve_environment_solver(alg, below, operator.mpo, above)
+    tforeach(1:2; scheduler) do side
+        if side == 1
+            compute_leftenvs!(envs, below, operator, above, solver; backend)
+        else
+            compute_rightenvs!(envs, below, operator, above, solver; backend)
+        end
     end
-    # normalize!(envs, below, operator, above)
-
     return envs
 end
 
 function MPSKit.compute_leftenvs!(
     envs::InfiniteEnvironments, below::InfiniteMPS,
-    operator::InfiniteLEMPOHamiltonian, above::InfiniteMPS, alg
+    operator::InfiniteLEMPOHamiltonian, above::InfiniteMPS, alg; backend = MPSKit.DefaultBackend()
 )
     L = check_length(below, above, operator.mpo)
     GLs = envs.GLs
@@ -52,20 +50,20 @@ function MPSKit.compute_leftenvs!(
     # fill_data!(leftutil, one)
     # @plansor GL[1][1][-1 -2; -3] = ρ_left[-1; -3] * leftutil[-2]
 
-    (L > 1) && left_cyclethrough!(1, GLs, below, operator, above)
+    (L > 1) && left_cyclethrough!(1, GLs, below, operator, above; backend)
 
     for i in 2:vsize
         prev = copy(GLs[1][i])
         zerovector!(GLs[1][i])
-        left_cyclethrough!(i, GLs, below, operator, above)
+        left_cyclethrough!(i, GLs, below, operator, above; backend)
 
         if isidentitylevel(operator.mpo, i) # identity matrices; do the hacky renormalization
-            T = regularize(TransferMatrix(above.AL, below.AL), ρ_left, ρ_right)
+            T = regularize(TransferMatrix(above.AL, below.AL; backend), ρ_left, ρ_right)
             GLs[1][i], convhist = linsolve(flip(T), GLs[1][i], prev, alg, 1, -1)
             convhist.converged == 0 &&
                 @warn "GL$i failed to converge: normres = $(convhist.normres)"
 
-            (L > 1) && left_cyclethrough!(i, GLs, below, operator, above)
+            (L > 1) && left_cyclethrough!(i, GLs, below, operator, above; backend)
 
             # go through the unitcell, again subtracting fixpoints
             for site in 1:L
@@ -76,12 +74,12 @@ function MPSKit.compute_leftenvs!(
         else
             if !isemptylevel(operator.mpo, i)
                 diag = map(h -> h[i, 1, 1, i], operator.mpo[:])
-                T = TransferMatrix(above.AL, diag, below.AL)
+                T = TransferMatrix(above.AL, diag, below.AL; backend)
                 GLs[1][i], convhist = linsolve(flip(T), GLs[1][i], prev, alg, 1, -1)
                 convhist.converged == 0 &&
                     @warn "GL$i failed to converge: normres = $(convhist.normres)"
             end
-            (L > 1) && left_cyclethrough!(i, GLs, below, operator, above)
+            (L > 1) && left_cyclethrough!(i, GLs, below, operator, above; backend)
         end
     end
 
@@ -90,14 +88,14 @@ end
 
 function MPSKit.left_cyclethrough!(
     index::Int, GL, below::InfiniteMPS, H::InfiniteLEMPOHamiltonian,
-    above::InfiniteMPS=below
+    above::InfiniteMPS=below; backend = MPSKit.DefaultBackend()
 )
     # TODO: efficient transfer matrix slicing for large unitcells
     vsize = length(first(GL))
     leftinds = 1:index
     for site in eachindex(GL)
         GL[site+1][index] = GL[site][leftinds] * TransferMatrix(
-            above.AL[site], H[site][leftinds, 1, 1, index], below.AL[site]
+            above.AL[site], H[site][leftinds, 1, 1, index], below.AL[site]; backend
         )
         if index == vsize
             GL[site+1] = GL[site+1] * LinkTransferMatrix(H.link_fcts[site])
@@ -108,7 +106,7 @@ end
 
 function MPSKit.compute_rightenvs!(
     envs::InfiniteEnvironments, below::InfiniteMPS,
-    operator::InfiniteLEMPOHamiltonian, above::InfiniteMPS, alg
+    operator::InfiniteLEMPOHamiltonian, above::InfiniteMPS, alg; backend = MPSKit.DefaultBackend()
 )
     L = check_length(above, operator.mpo, below)
     GRs = envs.GRs
@@ -125,21 +123,21 @@ function MPSKit.compute_rightenvs!(
     # fill_data!(rightutil, one)
     # @plansor GR[end][end][-1 -2; -3] = r_RR(state)[-1; -3] * rightutil[-2]
 
-    (L > 1) && right_cyclethrough!(vsize, GRs, below, operator, above) # populate other sites
+    (L > 1) && right_cyclethrough!(vsize, GRs, below, operator, above; backend) # populate other sites
 
     for i in (vsize-1):-1:1
         prev = copy(GRs[end][i])
         zerovector!(GRs[end][i])
-        right_cyclethrough!(i, GRs, below, operator, above)
+        right_cyclethrough!(i, GRs, below, operator, above; backend)
 
         if isidentitylevel(operator.mpo, i) # identity matrices; do the hacky renormalization
             # subtract fixpoints
-            T = regularize(TransferMatrix(above.AR, below.AR), ρ_left, ρ_right)
+            T = regularize(TransferMatrix(above.AR, below.AR; backend), ρ_left, ρ_right)
             GRs[end][i], convhist = linsolve(T, GRs[end][i], prev, alg, 1, -1)
             convhist.converged == 0 &&
                 @warn "GR$i failed to converge: normres = $(convhist.normres)"
 
-            L > 1 && right_cyclethrough!(i, GRs, below, operator, above)
+            L > 1 && right_cyclethrough!(i, GRs, below, operator, above; backend)
 
             # go through the unitcell, again subtracting fixpoints
             for site in 1:L
@@ -149,13 +147,13 @@ function MPSKit.compute_rightenvs!(
         else
             if !isemptylevel(operator.mpo, i)
                 diag = map(b -> b[i, 1, 1, i], operator.mpo[:])
-                T = TransferMatrix(above.AR, diag, below.AR)
+                T = TransferMatrix(above.AR, diag, below.AR; backend)
                 GRs[end][i], convhist = linsolve(T, GRs[end][i], prev, alg, 1, -1)
                 convhist.converged == 0 &&
                     @warn "GR$i failed to converge: normres = $(convhist.normres)"
             end
 
-            (L > 1) && right_cyclethrough!(i, GRs, below, operator, above)
+            (L > 1) && right_cyclethrough!(i, GRs, below, operator, above; backend)
         end
     end
 
@@ -164,13 +162,13 @@ end
 
 function MPSKit.right_cyclethrough!(
     index::Int, GR, below::InfiniteMPS, operator::InfiniteLEMPOHamiltonian,
-    above::InfiniteMPS=below
+    above::InfiniteMPS=below; backend = MPSKit.DefaultBackend()
 )
     # TODO: efficient transfer matrix slicing for large unitcells
     for site in reverse(eachindex(GR))
         rightinds = index:length(GR[site])
         GR[site-1][index] = TransferMatrix(
-            above.AR[site], operator[site][index, 1, 1, rightinds], below.AR[site]
+            above.AR[site], operator[site][index, 1, 1, rightinds], below.AR[site]; backend
         ) * GR[site][rightinds]
 
         if index == 1
